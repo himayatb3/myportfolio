@@ -1,41 +1,33 @@
-# Himayat Portfolio
+# Himayat Bhat's portfolio
 
-A portfolio told as a story. The page stays fixed like the opening of a film or game, and scrolling plays it forward: a short "based on a true story" opening, then ten chapters from Kashmir to Dubai and the HSE rebuild happening now, ending with contact details.
+A 3D film that the scroll plays. One character walks through Srinagar in a pheran, boards an aeroplane, lands in Dubai and walks past the work at NAFFCO until he sits down by the creek. Scrolling back rewinds it.
 
 ## Run
-Open `index.html` in a browser. No install or build step. VS Code Live Server works too.
+Open `index.html` in a browser. There is no install or build step.
 
 ## Files
-- `index.html` — every chapter and the full résumé.
-- `style.css` — colours (in `:root`), typography, scenes and the résumé sheet.
-- `script.js` — the story engine.
+- `index.html`: the captions and the full résumé.
+- `style.css`: colours (in `:root`), type, captions, résumé sheet.
+- `film-map.js`: where he, the aeroplane and the camera are at each point of the scroll. **Camera moves are the `SHOTS` table.**
+- `character.js`: the character.
+- `scenes.js`: Kashmir, the aeroplane and Dubai, including every sign.
+- `film.js`: lighting (the `MOODS` table), captions timeline, drawing.
+- `script.js`: résumé button, chapter marks, skip, keyboard.
+- `vendor/`: GSAP 3.15.1 with ScrollTrigger, and a trimmed Three.js. `fonts/`: Rakkas, Barlow, Barlow Condensed.
 
-## How the story works
-Each chapter is a `<section class="scene">`:
-- `data-chapter` / `data-title` — label shown at the top and on the timeline.
-- `data-len` — how much scrolling the chapter takes, in screen heights.
-- `data-tone` — background glow colour: `lime`, `blue` or `amber`.
+## Changing things
+- **Caption text:** edit the `<section class="scene">` blocks in `index.html`. `data-len` is a chapter's share of the scroll. They must add up to 100, and moving a chapter boundary also means moving its signs in `scenes.js`.
+- **Text on signs:** search for it in `scenes.js`. The same lists sit in `index.html` as `class="painted"` for screen readers, so change both.
+- **Length of the film:** `SCREENS` in `script.js`.
 
-Inside a chapter, elements react to how far through it the reader is (0 to 1):
-- `data-in=".3"` — appears at 30% and hides again when scrolling back.
-- `class="scrub" data-from=".1" data-to=".6"` — words light up one by one.
-- `data-count="88" data-from=".05" data-to=".45"` — the number counts up.
-- `data-fill=".2,.7"` — sets the CSS variable `--f` from 0 to 1, used for drawn lines.
+## When the film can't play
+With "reduce motion" on, without JavaScript, or without WebGL, the same captions show as a normal page with the résumé below. On slow devices the film lowers its resolution, then drops shadows.
 
-## 3D
-- Chapters travel through depth: each new one rises out of the distance and the old one flies past the camera.
-- A grid floor moves toward you as you scroll; on a mouse, the whole stage leans toward the pointer.
-- Per chapter: extruded type that turns with the scroll (Dubai, 88+), workflow cards that swing in, modules that rise off a tilted map, fanned design documents, a curved near-miss route, an exploded isometric stack, and a name that flips up word by word.
-- All of it lives in the "3D LAYER" section at the bottom of style.css.
-
-To add a chapter, copy a `<section class="scene">` block and change the text and numbers. The timeline dots are built automatically.
-
-## Always reachable
-- **Résumé** (top right) opens the full résumé at any point in the story.
-- **Skip story** jumps to the contact chapter; the timeline dots jump to any chapter. Page Up / Page Down move one chapter.
-- With "reduce motion" switched on, or without JavaScript, the chapters show as a normal scrolling page with the résumé at the end.
-
-Google Fonts (DM Sans, DM Serif Display) need an internet connection; system fonts are the fallback.
+## Tests
+```
+npm i --no-save playwright && npx playwright install chromium
+node --test tests/film-map.test.js tests/browser.test.mjs
+```
 
 ## Host
-Upload `index.html`, `style.css` and `script.js` to any static host (GitHub Pages works).
+Upload everything except `docs/` and `tests/` to any static host.

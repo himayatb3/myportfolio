@@ -10,6 +10,8 @@
 
 **Spec:** docs/superpowers/specs/2026-12-24-film-story-design.md
 
+> **Changed during the build (24 Dec):** the user asked for 3D with camera movement. Tasks 2 to 5 were built with Three.js instead of SVG, with the same files and order; `film-map.js` also holds the aeroplane path and camera shots. GSAP is in `vendor/`.
+
 ## Global Constraints
 - Static site, no build step; opening `index.html` runs it.
 - GSAP pinned to 3.15.1.

@@ -19,3 +19,23 @@ test('distance walked never goes backwards inside a set', () => {
     for (let p = a; p <= b; p += 0.001) { const w = stateAt(p, 1).walked; assert.ok(w >= last); last = w; }
   }
 });
+const M = require('../film-map.js');
+test('he turns towards the aircraft door and climbs to it', () => {
+  const s = stateAt(M.BOARD - 1e-6, 1);
+  assert.ok(Math.abs(s.heading - 90) < 1 && Math.abs(s.y - M.FLOOR) < .01 && Math.abs(s.x - M.DOOR_X) < .01);
+});
+test('the aeroplane is parked when he boards and when he steps out', () => {
+  for (const p of [M.BOARD, M.LAND]) { const a = M.planeAt(p); assert.ok(a.y < .01 && Math.abs(a.pitch) < .5, JSON.stringify(a)); }
+  assert.ok(M.planeAt(M.SWAP).y > 40);
+});
+test('the camera keeps moving, never jumps, and never touches him', () => {
+  let last = M.shotAt(0), turning = 0;
+  for (let p = .001; p <= 1; p += .001) {
+    const s = M.shotAt(p), step = Math.hypot(...s.pos.map((v, i) => v - last.pos[i]));
+    assert.ok(step < 2.6, `jump of ${step} at ${p}`);
+    if (step > .005) turning++;
+    if (s.follow < .01) assert.ok(Math.hypot(s.pos[0], s.pos[2]) > 2.5, 'too close at ' + p);
+    last = s;
+  }
+  assert.ok(turning > 850);
+});

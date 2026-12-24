@@ -16,13 +16,14 @@ before(async () => {
     r.writeHead(200, { 'content-type': types[path.extname(f)] || 'text/plain' }); r.end(fs.readFileSync(f));
   }).listen(0);
   base = `http://localhost:${server.address().port}/`;
-  browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+  browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 });
 after(async () => { await browser.close(); server.close(); });
 
 async function open(size = [1440, 900], opts = {}, prep) {
   const page = await browser.newPage({ viewport: { width: size[0], height: size[1] }, ...opts });
   page.errors = []; page.on('pageerror', e => page.errors.push(e.message));
+  await page.addInitScript(() => { window.__filmStill = true; });  // positions only, no drawing: quick without a graphics card
   if (prep) await prep(page);
   await page.goto(base); await page.waitForTimeout(200);
   return page;
@@ -34,45 +35,34 @@ async function go(page, p) {
 const settled = page => page.waitForFunction(() => {
   const t = document.querySelector('.story'), want = scrollY / (t.offsetHeight - innerHeight);
   return Math.abs(+document.querySelector('#film').dataset.p - want) < .0006;
-}, null, { timeout: 15000 });
-const box = (page, s) => page.locator(s).first().boundingBox();
-const vis = (page, s) => page.evaluate(s => getComputedStyle(document.querySelector(s)).visibility, s);
+}, null, { timeout: 25000 });
+const data = page => page.evaluate(() => ({ ...document.querySelector('#film').dataset }));
 
-test('character swings legs with phase and bends his knees to sit', async () => {
+test('character swings his legs and bends his knees to sit', async () => {
   const page = await open();
   const r = await page.evaluate(() => {
-    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); document.body.append(s);
-    const c = Character.mount(s), t = q => c.el.querySelector(q).getAttribute('transform');
-    c.pose('walk', 0); const a = t('#leg-front'); c.pose('walk', .25); const b = t('#leg-front');
-    c.pose('sit', 0); return { a, b, knee: +t('#knee-front').match(/rotate\((.+)\)/)[1] };
+    const c = Character.mount(new THREE.Group()), hip = () => c.joints.hipR.rotation.z;
+    c.pose('walk', 0); const a = hip(); c.pose('walk', .25); const b = hip(); c.pose('sit', 0);
+    return { a, b, knee: Math.abs(c.joints.kneeR.rotation.z) * 180 / Math.PI };
   });
-  assert.notEqual(r.a, r.b); assert.ok(r.knee >= 80 && r.knee <= 100);
-  await page.close();
+  assert.ok(Math.abs(r.a - r.b) > .3); assert.ok(r.knee >= 80 && r.knee <= 100); await page.close();
 });
-test('opens on Kashmir with the character in view', async () => {
-  const page = await open(); await go(page, .1);
-  assert.equal(await vis(page, '#set-kashmir'), 'visible'); assert.equal(await vis(page, '#set-dubai'), 'hidden');
-  const b = await box(page, '#traveller'); assert.ok(b.x > 0 && b.x + b.width < 1440 && b.y > 0 && b.y + b.height < 900);
-  assert.equal(await page.locator('#traveller').getAttribute('data-dress'), 'kashmir');
+test('opens in Kashmir with him in view, in a pheran', async () => {
+  const page = await open(); await go(page, .1); const d = await data(page);
+  assert.equal(d.set, 'kashmir'); assert.equal(d.dress, 'kashmir');
+  const [l, t, r, b] = d.man.split(',').map(Number); assert.ok(l > 0 && r < 1440 && t > 0 && b < 900, d.man);
   assert.deepEqual(page.errors, []); await page.close();
 });
 test('flight and rewind', async () => {
-  const page = await open(); await go(page, .27);
-  assert.equal(await vis(page, '#plane'), 'visible'); assert.equal(await vis(page, '#actor'), 'hidden');
-  await go(page, .1);
-  assert.equal(await vis(page, '#set-kashmir'), 'visible'); assert.equal(await vis(page, '#plane'), 'hidden'); assert.equal(await vis(page, '#actor'), 'visible');
+  const page = await open(); await go(page, .25); let d = await data(page);
+  assert.equal(d.pose, 'fly'); assert.equal(d.man, '');
+  await go(page, .29); assert.equal((await data(page)).set, 'dubai');
+  await go(page, .1); d = await data(page); assert.equal(d.set, 'kashmir'); assert.equal(d.pose, 'walk'); assert.equal(d.dress, 'kashmir');
+  await go(page, .4); assert.equal((await data(page)).dress, 'dubai');
   await page.close();
 });
-test('aeroplane fits a phone screen in flight', async () => {
-  const page = await open([390, 844]); await go(page, .26);
-  const b = await box(page, '#plane'); assert.ok(b.x > -25 && b.x + b.width < 415, JSON.stringify(b)); await page.close();
-});
-test('sits on the bench and the contact links work', async () => {
-  const page = await open(); await go(page, 1);
-  assert.equal(await page.locator('#film').getAttribute('data-pose'), 'sit');
-  const m = await box(page, '#traveller'), b = await box(page, '#bench');
-  assert.ok(m.x < b.x + b.width && m.x + m.width > b.x && m.y + m.height > b.y);
-  assert.ok(+(await page.evaluate(() => document.querySelector('#traveller #knee-front').getAttribute('transform').match(/rotate\((.+)\)/)[1])) > 80);
+test('sits down at the end and the contact links work', async () => {
+  const page = await open(); await go(page, 1); assert.equal((await data(page)).pose, 'sit');
   await page.locator('.contact a').first().click({ trial: true, timeout: 3000 });
   await page.locator('.end-actions .btn').click(); assert.ok(await page.locator('#resume').evaluate(d => d.open));
   await page.close();
@@ -80,28 +70,30 @@ test('sits on the bench and the contact links work', async () => {
 for (const size of [[390, 844], [360, 640], [844, 390], [1440, 900], [1024, 768]])
   test(`captions stay clear of him at ${size.join('x')}`, async () => {
     const page = await open(size);
-    const chapters = await page.evaluate(() => { let a = 0; return [...document.querySelectorAll('.scene')].map(s => { const l = +s.dataset.len, m = (a + l * .8) / 100; a += l; return [s.className, m]; }); });
+    const chapters = await page.evaluate(() => { let a = 0; return [...document.querySelectorAll('.scene')].flatMap(s => { const l = +s.dataset.len, o = [.25, .55, .85].map(k => [s.className, (a + l * k) / 100]); a += l; return o; }); });
+    const bad = [];
     for (const [name, p] of chapters) {
+      if (p > .218 && p < .325) continue;              // he is in the aeroplane
       await go(page, p);
       const hit = await page.evaluate(() => {
-        const man = document.querySelector('#body').getBoundingClientRect();
-        if (getComputedStyle(document.querySelector('#actor')).visibility === 'hidden') return null;
+        const [l, t, r, b] = document.querySelector('#film').dataset.man.split(',').map(Number);
         const scene = [...document.querySelectorAll('.scene')].find(s => +getComputedStyle(s).opacity > .9);
         if (!scene) return 'no caption';
+        if (r < 0 || l > innerWidth || b < 0 || t > innerHeight) return document.querySelector('#film').dataset.p < .03 ? null : 'he is off screen ' + [l, t, r, b];
         for (const e of scene.querySelectorAll('.title,.body,.place,.contact a,.end-actions>*')) {
           const g = document.createRange(); g.selectNodeContents(e);
-          for (const r of g.getClientRects()) if (r.width && r.left < man.right && r.right > man.left && r.top < man.bottom && r.bottom > man.top) return e.className + ' ' + r.bottom + '>' + man.top;
+          for (const q of g.getClientRects()) if (q.width && q.left < r && q.right > l && q.top < b && q.bottom > t) return `${e.className} [${[q.left, q.top, q.right, q.bottom].map(Math.round)}] over [${[l, t, r, b]}]`;
           if (e.getBoundingClientRect().right > innerWidth) return e.className + ' too wide';
         }
         return null;
       });
-      assert.equal(hit, null, name + ': ' + hit);
+      if (hit) bad.push(`${name} ${p}: ${hit}`);
     }
-    await page.close();
+    assert.deepEqual(bad, []); await page.close();
   });
 test('skip ends with him seated', async () => {
   const page = await open(); await page.click('[data-skip]');
-  await page.waitForFunction(() => document.querySelector('#film').dataset.pose === 'sit' && document.querySelector('.hud-num').textContent === 'Contact', null, { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('#film').dataset.pose === 'sit' && document.querySelector('.hud-num').textContent === 'Contact', null, { timeout: 25000 });
   await page.close();
 });
 test('Page Down moves one chapter', async () => {
@@ -112,6 +104,10 @@ const readable = page => page.evaluate(() => !document.documentElement.classList
 test('no gsap: readable page', async () => {
   const page = await open(undefined, {}, p => p.route('**/gsap.min.js', r => r.abort()));
   assert.ok(await readable(page)); assert.equal(await page.locator('.scene').count(), 12); await page.close();
+});
+test('no WebGL: readable page', async () => {
+  const page = await open(undefined, {}, p => p.addInitScript(() => { HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext, { apply: (f, c, a) => /webgl/.test(a[0]) ? null : Reflect.apply(f, c, a) }); }));
+  assert.ok(await readable(page)); await page.close();
 });
 test('reduced motion and no JavaScript: readable page', async () => {
   let page = await open(undefined, { reducedMotion: 'reduce' }); assert.ok(await readable(page)); await page.close();

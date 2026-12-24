@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f6d9b4">
+<meta name="theme-color" content="#d3e2d2">
 <meta name="description" content="Mohammad Himayat Ullah Bhat, Full Stack Developer in Dubai. ASP.NET Core, Angular and SQL Server.">
 <title>Himayat Bhat, Full Stack Developer in Dubai</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23f6d9b4'/%3E%3Cpath d='M0 52 24 16 40 38 48 28 64 52v12H0z' fill='%231f8a93'/%3E%3Cpath d='M24 16 33 29 26 27 20 31 15 29z' fill='%23fff8ea'/%3E%3Ccircle cx='50' cy='14' r='7' fill='%23b8442c'/%3E%3C/svg%3E">
@@ -19,10 +19,7 @@
 <body>
 <a class="skip" href="#resume" data-open-resume>Skip to full résumé</a>
 
-<div id="film" aria-hidden="true">
-  <div class="sky sky-dawn"></div><div class="sky sky-air"></div><div class="sky sky-gulf"></div><div class="sky sky-dusk"></div>
-  <div class="sun"></div>
-</div>
+<div id="film" aria-hidden="true"><div class="haze"></div></div>
 
 <header class="hud">
   <a class="wordmark" href="#top" data-chapter-jump="0">Himayat Bhat</a>
@@ -38,7 +35,7 @@
 
 <!--
   Each section is one caption of the film. data-len is its share of the scroll; together they add up to 100.
-  The lists are painted into the scenery (scenes.js). They stay here for screen readers and for the page without the film.
+  The lists are built into the scenery (scenes.js). They stay here for screen readers and for the page without the film.
 -->
 <main id="top" class="story">
   <div class="stage">
@@ -105,7 +102,7 @@
     <section class="scene s-layers" data-title="Stack" data-len="10">
       <h2 class="title">What it all runs on</h2>
       <p class="body">Stored procedures, execution plans, indexing and server-side pagination keep the screens fast as the data grows.</p>
-      <dl class="strata">
+      <dl class="painted strata">
         <div><dt>Interface</dt><dd>Angular, TypeScript, RxJS, PrimeNG, AG Grid</dd></div>
         <div><dt>Services</dt><dd>C#, ASP.NET Core, EF Core, Dapper, SignalR, JWT</dd></div>
         <div><dt>Data</dt><dd>SQL Server, T-SQL, TVPs, MySQL, PostgreSQL</dd></div>
@@ -204,6 +201,7 @@
 
 <script src="vendor/gsap.min.js"></script>
 <script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/three.min.js"></script>
 <script src="film-map.js"></script>
 <script src="character.js"></script>
 <script src="scenes.js"></script>

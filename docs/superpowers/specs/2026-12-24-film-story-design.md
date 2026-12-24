@@ -22,11 +22,12 @@ After he sits, the last chapters keep playing around him.
 - Works on a portrait phone.
 
 ## Non-goals
-Video files, audio, 3D models, a build step, changes to the résumé text.
+Video files, audio, a build step, changes to the résumé text.
 
 ## Approaches
-- **Drawn SVG film driven by GSAP ScrollTrigger (picked):** sharp, light, editable; illustrated look.
+- **3D film: Three.js world and camera, scrubbed by GSAP ScrollTrigger (picked, asked for by Himayat on 24 Dec):** real depth and camera moves; heavier than drawings.
+- Flat SVG drawings: built first, then replaced (commit "flat illustrated version").
 - Video scrubbed by scroll: photographic, but needs footage, heavy, stutters on phones.
 
 ## Builder's calls
-The character is drawn (not a photo likeness). The sitting place is a bench on the Dubai waterfront.
+The character is modelled (not a photo likeness). The palette and signs replace the old black-and-lime look, and captions are plain first person. The sitting place is a bench on the Dubai waterfront.

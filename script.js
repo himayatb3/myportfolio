@@ -24,7 +24,7 @@
   const bar = document.querySelector('.timeline');
   const label = document.querySelector('.hud-num');
   const cue = document.querySelector('.cue');
-  const SCREENS = 24;                                  // length of the whole walk, in screen heights
+  const SCREENS = 28;                                  // length of the whole walk, in screen heights
   let active = -1;
 
   const marks = chapters.map((c, i) => {
@@ -40,8 +40,7 @@
 
   const range = () => track.offsetHeight - window.innerHeight;
   const progress = () => Math.min(1, Math.max(0, window.scrollY / range()));
-  // Where to land inside a chapter. The flight lands on Dubai; on wide screens he stops just past the sign he would cover.
-  const STOP = window.innerWidth > window.innerHeight ? { 3: .72, 5: .72, 6: .63, 7: .8 } : { 3: .72 };
+  const STOP = { 3: .9, 5: .62, 6: .5, 8: .3 };       // where to land inside a chapter, if not the middle
   function goTo(i) {
     const c = chapters[i], last = i === chapters.length - 1;
     const p = last ? 1 : i === 0 ? 0 : c.start + (c.end - c.start) * (STOP[i] || .5);
