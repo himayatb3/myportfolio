@@ -109,6 +109,33 @@ test('no WebGL: readable page', async () => {
   const page = await open(undefined, {}, p => p.addInitScript(() => { HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext, { apply: (f, c, a) => /webgl/.test(a[0]) ? null : Reflect.apply(f, c, a) }); }));
   assert.ok(await readable(page)); await page.close();
 });
+test('graphics context lost mid-story: readable page, résumé still closes', async () => {
+  const page = await open(); await go(page, .56);
+  await page.evaluate(() => document.querySelector('#resume').showModal());
+  await page.evaluate(() => document.querySelector('#film canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+  await page.waitForFunction(() => !document.documentElement.classList.contains('js'), null, { timeout: 5000 });
+  await page.waitForTimeout(300); assert.ok(await readable(page));
+  assert.ok(await page.evaluate(() => document.querySelector('.story').offsetHeight < 9000 && !document.querySelector('#resume').matches(':modal')));
+  await page.setViewportSize({ width: 700, height: 900 }); await page.waitForTimeout(300); assert.ok(await readable(page));
+  await page.close();
+});
+for (const file of ['scenes.js', 'character.js', 'film.js']) test(`missing ${file}: readable page and working résumé button`, async () => {
+  const page = await open(undefined, {}, p => p.route('**/' + file, r => r.abort()));
+  assert.ok(await readable(page)); await page.click('.hud-btn'); await page.waitForTimeout(200); assert.ok(await page.evaluate(() => scrollY > 500)); await page.close();
+});
+test('film still starts when the 3D library is slow', async () => {
+  const page = await open(undefined, {}, p => p.route('**/three.min.js', async r => { await new Promise(k => setTimeout(k, 3600)); await r.continue(); }));
+  await page.waitForFunction(() => window.__story, null, { timeout: 9000 }); assert.ok(await page.evaluate(() => document.documentElement.classList.contains('js'))); await page.close();
+});
+test('the page stays put behind the open résumé', async () => {
+  const page = await open(); await go(page, .3); const y = await page.evaluate(() => scrollY);
+  await page.click('.hud-btn'); await page.mouse.move(200, 400); for (let i = 0; i < 6; i++) await page.mouse.wheel(0, 900); await page.waitForTimeout(400);
+  assert.equal(await page.evaluate(() => scrollY), y); await page.close();
+});
+test('three quick Page Downs move three chapters', async () => {
+  const page = await open(); for (let i = 0; i < 3; i++) { await page.keyboard.press('PageDown'); await page.waitForTimeout(100); }
+  await page.waitForFunction(() => document.querySelector('.hud-num').textContent === 'Flight', null, { timeout: 6000 }); await page.close();
+});
 test('reduced motion and no JavaScript: readable page', async () => {
   let page = await open(undefined, { reducedMotion: 'reduce' }); assert.ok(await readable(page)); await page.close();
   page = await open(undefined, { javaScriptEnabled: false }); assert.ok(await page.locator('.s-end .contact').isVisible()); await page.close();

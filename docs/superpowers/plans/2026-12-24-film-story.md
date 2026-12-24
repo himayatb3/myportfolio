@@ -16,7 +16,7 @@
 - Static site, no build step; opening `index.html` runs it.
 - GSAP pinned to 3.15.1.
 - Résumé dialog text unchanged; chapter facts unchanged.
-- Story mode only when `html.js` is set and `window.__story` becomes true within 3s.
+- Story mode only when `html.js` is set and `window.__story` becomes true within 8s.
 
 ## Review Focus
 1. Portrait phone (390x844): character and captions never overlap (Task 6).

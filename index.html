@@ -9,10 +9,11 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23f6d9b4'/%3E%3Cpath d='M0 52 24 16 40 38 48 28 64 52v12H0z' fill='%231f8a93'/%3E%3Cpath d='M24 16 33 29 26 27 20 31 15 29z' fill='%23fff8ea'/%3E%3Ccircle cx='50' cy='14' r='7' fill='%23b8442c'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 <script>
-  // The film needs JS and motion. Without them the chapters are a normal page.
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  // The film needs JS, motion and some room. Without them the chapters are a normal page.
+  window.canPlayFilm = !matchMedia('(prefers-reduced-motion: reduce)').matches && !(innerWidth < 560 && innerHeight < 340);
+  if (canPlayFilm) {
     document.documentElement.classList.add('js');
-    setTimeout(function () { if (!window.__story) document.documentElement.classList.remove('js'); }, 3000);
+    setTimeout(function () { if (!window.__story) document.documentElement.classList.remove('js'); }, 8000);
   }
 </script>
 </head>
@@ -26,7 +27,7 @@
   <p class="hud-chapter"><span class="hud-num"></span></p>
   <div class="hud-actions">
     <button class="hud-link" type="button" data-skip>Skip to contact</button>
-    <button class="hud-btn" type="button" data-open-resume>Résumé</button>
+    <a class="hud-btn" href="#resume" data-open-resume>Résumé</a>
   </div>
 </header>
 
@@ -46,7 +47,7 @@
     </section>
 
     <section class="scene s-kashmir" data-title="Srinagar" data-len="8">
-      <h2 class="place">Srinagar <span lang="ur" dir="rtl">کشمیر</span></h2>
+      <h2 class="place">Srinagar <span lang="ur" dir="rtl">سرینگر</span></h2>
       <p class="body">I studied Management at the Central University of Kashmir and finished in 2022. It taught me how organisations run, and that the workflow is usually harder than the idea.</p>
     </section>
 
@@ -57,10 +58,10 @@
     </section>
 
     <section class="scene s-flight" data-title="Flight" data-len="10">
-      <div class="leg one"><h2 class="title">Srinagar to Dubai, September 2025</h2></div>
+      <div class="leg one"><h2 class="title">From Srinagar to Dubai</h2></div>
       <div class="leg two">
         <h2 class="place">Dubai <span lang="ar" dir="rtl">دبي</span></h2>
-        <p class="body">I joined NAFFCO FZCO as a Software Developer. It is a fire and life-safety company of more than 20,000 people.</p>
+        <p class="body">In September 2025 I joined NAFFCO FZCO as a Software Developer. It is a fire and life-safety company of more than 20,000 people.</p>
       </div>
     </section>
 
@@ -100,7 +101,7 @@
     </section>
 
     <section class="scene s-layers" data-title="Stack" data-len="10">
-      <h2 class="title">What it all runs on</h2>
+      <h2 class="title">What I work with</h2>
       <p class="body">Stored procedures, execution plans, indexing and server-side pagination keep the screens fast as the data grows.</p>
       <dl class="painted strata">
         <div><dt>Interface</dt><dd>Angular, TypeScript, RxJS, PrimeNG, AG Grid</dd></div>
@@ -123,7 +124,7 @@
         <li><a href="https://ae.linkedin.com/in/mohammad-himayat-ullah-bhat-910b18229" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
       </ul>
       <div class="end-actions">
-        <button class="btn" type="button" data-open-resume>Read my résumé</button>
+        <a class="btn" href="#resume" data-open-resume>Read my résumé</a>
         <button class="hud-link replay" type="button" data-chapter-jump="0">Walk it again</button>
       </div>
     </section>

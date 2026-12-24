@@ -3,8 +3,6 @@
   'use strict';
   const root = document.documentElement;
   const resume = document.getElementById('resume');
-  const film = root.classList.contains('js') ? window.Film && window.Film.init() : null;
-  if (film) window.__story = true; else root.classList.remove('js');
 
   /* ---------- Résumé (works with or without the film) ---------- */
   function openResume(e) {
@@ -15,6 +13,25 @@
   document.querySelectorAll('[data-open-resume]').forEach(el => el.addEventListener('click', openResume));
   document.querySelectorAll('[data-close-resume]').forEach(el => el.addEventListener('click', () => resume.close()));
   resume.addEventListener('click', e => { if (e.target === resume) resume.close(); });
+
+  /* ---------- Start the film, or leave a normal page ---------- */
+  const listening = new AbortController(), on = { signal: listening.signal };
+  let film = null, active = -1;
+  function plain() {                                   // the film can't go on: turn back into a normal page at the same chapter
+    const here = film && active > 0 ? film.chapters[active].el : null;
+    listening.abort();
+    if (film) film.stop();
+    film = null;
+    if (resume.open) resume.close();
+    root.classList.remove('js', 'dusk'); track.style.height = '';
+    if (here) here.scrollIntoView();
+  }
+  if (!root.classList.contains('js') && window.canPlayFilm && window.scrollY < 40) root.classList.add('js');   // scripts arrived late
+  if (root.classList.contains('js')) {
+    try { film = window.Film.init(plain); } catch (e) { console.warn('The film could not start:', e); }
+    if (film) window.__story = true;
+    else { document.querySelectorAll('#film canvas').forEach(c => c.remove()); plain(); }
+  }
   if (!film) return;
 
   /* ---------- Chapters ---------- */
@@ -25,7 +42,6 @@
   const label = document.querySelector('.hud-num');
   const cue = document.querySelector('.cue');
   const SCREENS = 28;                                  // length of the whole walk, in screen heights
-  let active = -1;
 
   const marks = chapters.map((c, i) => {
     const li = document.createElement('li'), b = document.createElement('button');
@@ -75,13 +91,16 @@
     onScroll();
   }
   layout();
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', layout);
+  window.addEventListener('scroll', onScroll, { passive: true, signal: on.signal });
+  window.addEventListener('resize', layout, on);
   onScroll();
 
+  let heading = 0, pressed = -1e4;
   window.addEventListener('keydown', e => {
     if (resume.open || (e.key !== 'PageDown' && e.key !== 'PageUp')) return;
     e.preventDefault();
-    goTo(Math.min(chapters.length - 1, Math.max(0, active + (e.key === 'PageDown' ? 1 : -1))));
-  });
+    const from = e.timeStamp - pressed < 900 ? heading : active;      // quick presses add up
+    heading = Math.min(chapters.length - 1, Math.max(0, from + (e.key === 'PageDown' ? 1 : -1))); pressed = e.timeStamp;
+    goTo(heading);
+  }, on);
 })();

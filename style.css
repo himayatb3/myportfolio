@@ -68,6 +68,7 @@ html:not(.js) #film,html:not(.js) .timeline,html:not(.js) .cue,html:not(.js) .hu
 .js .stage{position:fixed;inset:0;z-index:10;pointer-events:none}
 .js .scene{position:absolute;inset:0;padding:0;max-width:none;opacity:0;visibility:hidden}
 .js .scene>.title,.js .scene>.body,.js .scene>.place,.js .leg,.js .contact,.js .end-actions{pointer-events:auto}
+.js .s-intro{opacity:1;visibility:visible}
 .js .scene:not(.s-flight),.js .leg{padding:clamp(76px,11.5vh,118px) var(--pad-x) 0}
 .js .s-flight{padding:0}
 .js .leg{position:absolute;inset:0 0 auto;margin:0;opacity:0}
@@ -98,6 +99,8 @@ html:not(.js) #film,html:not(.js) .timeline,html:not(.js) .cue,html:not(.js) .hu
 .js .cue.gone{opacity:0}
 
 /* ---------- Résumé sheet ---------- */
+html:has(.resume[open]){overflow:hidden}
+.resume{overscroll-behavior:contain}
 .resume{--ink:#1f2f3b;--rmuted:#566571;--rline:#d9d3c3;padding:0;border:0;margin:0 0 0 auto;width:min(760px,100%);max-width:100%;height:100%;max-height:100%;background:#fffaf0;color:var(--ink)}
 .resume[open]{animation:sheetIn .6s ease-out}
 .resume::backdrop{background:rgba(31,47,59,.55)}
@@ -130,6 +133,7 @@ html:not(.js) #film,html:not(.js) .timeline,html:not(.js) .cue,html:not(.js) .hu
 /* Without story mode the résumé is simply the last section of the page */
 html:not(.js) .resume{display:block;position:static;width:100%;height:auto;max-height:none}
 html:not(.js) .resume .close{display:none}
+html:not(.js):has(.resume[open]){overflow:auto}
 html:not(.js) .resume-inner{max-width:900px;margin:auto;padding-top:80px;padding-bottom:80px}
 
 

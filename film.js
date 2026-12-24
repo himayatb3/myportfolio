@@ -22,7 +22,8 @@
     { p: 1, top: '#0e2440', mid: '#33496a', low: '#d9835c', fog: '#5b5563', near: 110, far: 700, sky: '#6f8cb0', earth: '#40404e', amb: .95, sun: '#ff9d63', pow: .5, dir: [18, 6, -6], disc: [195, -50, -600], dusk: 1 }
   ];
 
-  function init() {
+  // onFail is called if the film has to stop later: graphics lost, or a device far too slow for it
+  function init(onFail) {
     const gsap = window.gsap, ST = window.ScrollTrigger, THREE = window.THREE;
     if (!gsap || !ST || !THREE) return null;
     const film = document.getElementById('film'), root = document.documentElement;
@@ -31,7 +32,7 @@
     gsap.registerPlugin(ST); ST.config({ ignoreMobileResize: true });
     film.insertBefore(gl.domElement, film.firstChild);
     gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap;
-    gl.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); root.classList.remove('js'); });
+    gl.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); onFail(); });
 
     const scene = new THREE.Scene(), fogColor = new THREE.Color();
     scene.fog = new THREE.Fog('#ffffff', 80, 400); scene.fog.color = fogColor;
@@ -59,7 +60,7 @@
     });
     tl.to('.leg.one', { opacity: 1, duration: .5 }, 22.6).to('.leg.one', { autoAlpha: 0, duration: .5 }, 26)
       .to('.leg.two', { opacity: 1, duration: .5 }, 27).set({}, {}, 100);
-    ST.create({ trigger: '.story', start: 'top top', end: 'bottom bottom', animation: tl, scrub: .7 });
+    const scrub = ST.create({ trigger: '.story', start: 'top top', end: 'bottom bottom', animation: tl, scrub: .7 });
 
     /* ---------- Size and quality ---------- */
     let W = 1, H = 1, wide = true, reach = 1;
@@ -72,12 +73,18 @@
       cam.aspect = a; const fx = wide ? .65 : .5, fy = wide ? .56 : .69;       // he stands clear of the captions
       cam.setViewOffset(W, H, (.5 - fx) * W, (.5 - fy) * H, W, H);
     }
+    let before = 0, spent = 0;
     function watch(dt) {                               // drop resolution, then shadows, if the device can't keep up
-      if (dt > 200) return;
-      counted++; if (dt > 27) slow++;
-      if (counted < 50) return;
-      if (slow > 30) { if (q < ratios.length - 1) { q++; size(); } else if (sun.castShadow) sun.castShadow = false; }
-      counted = slow = 0;
+      const gap = dt > 200 && before <= 200; before = dt;
+      if (gap) return;                                 // a single pause, such as a switched tab
+      counted++; spent += dt; if (dt > 27) slow++;
+      if (counted < 50 && !(spent > 2000 && counted > 5)) return;
+      if (slow > counted * .6) {
+        if (q < ratios.length - 1) { q = spent / counted > 90 ? ratios.length - 1 : q + 1; size(); }
+        else if (sun.castShadow) sun.castShadow = false;
+        else if (spent / counted > 180) return onFail();
+      }
+      counted = slow = spent = 0;
     }
 
     /* ---------- Draw ---------- */
@@ -146,15 +153,15 @@
       const w = inDubai ? D : K; w.move(time); (inDubai ? D.creek : K.lake).uniforms.time.value = time;
 
       // His outline on screen, for tests
+      if (!window.__filmStill) { gl.render(scene, cam); return; }
       let l = 9e9, t = 9e9, r = -9e9, b = -9e9;
       for (let i = 0; i < 8; i++) { v.set(s.x + (i & 1 ? .32 : -.32), s.y + (i & 2 ? 1.78 - sit * .42 : 0), s.z + (i & 4 ? .25 : -.25)).project(cam); const X = (v.x + 1) / 2 * W, Y = (1 - v.y) / 2 * H; l = Math.min(l, X); r = Math.max(r, X); t = Math.min(t, Y); b = Math.max(b, Y); }
       Object.assign(film.dataset, { p: p.toFixed(4), pose: s.pose, set: inDubai ? 'dubai' : 'kashmir', dress: man.root.userData.dress, man: hidden ? '' : [l, t, r, b].map(Math.round).join() });
 
-      if (!window.__filmStill) gl.render(scene, cam);
     }
 
     gsap.ticker.lagSmoothing(0);
-    gsap.ticker.add((time, dt) => {
+    const tick = (time, dt) => {
       if (!root.classList.contains('js') || document.querySelector('dialog[open]')) return;
       const p = tl.progress(), moved = Math.abs(p - lastP) > 1e-6;
       if (moved) { if (lastP >= 0) dir = p > lastP ? 1 : -1; still = 0; } else still += dt;
@@ -162,11 +169,17 @@
       const target = still > 90 ? 0 : 1; amp += (target - amp) * (1 - Math.exp(-dt / 110)); if (Math.abs(target - amp) < .004) amp = target;
       lastP = p; draw(p, time, Math.min(dt, 100));
       if (!ready) { ready = true; film.classList.add('ready'); } else if (!window.__filmStill) watch(dt);
-    });
+    };
+    gsap.ticker.add(tick);
 
     size(); window.addEventListener('resize', size);
     if (document.fonts) Promise.all(["600 40px 'Barlow Condensed'", '400 40px Rakkas'].map(f => document.fonts.load(f))).then(world.redraw, () => {});
-    return { timeline: tl, chapters, info: () => gl.info.render };
+    function stop() {
+      gsap.ticker.remove(tick); scrub.kill(); tl.kill(); window.removeEventListener('resize', size);
+      gsap.set('.scene,.leg', { clearProps: 'all' });
+      gl.domElement.remove(); gl.dispose();
+    }
+    return { chapters, stop };
   }
 
   window.Film = { init };
