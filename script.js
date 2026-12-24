@@ -23,17 +23,21 @@
     if (film) film.stop();
     film = null;
     if (resume.open) resume.close();
-    root.classList.remove('js', 'dusk'); track.style.height = '';
+    root.classList.remove('js', 'dusk', 'playing'); document.querySelector('.story').style.height = '';
     if (here) here.scrollIntoView();
   }
   if (!root.classList.contains('js') && window.canPlayFilm && window.scrollY < 40) root.classList.add('js');   // scripts arrived late
-  if (root.classList.contains('js')) {
-    try { film = window.Film.init(plain); } catch (e) { console.warn('The film could not start:', e); }
-    if (film) window.__story = true;
-    else { document.querySelectorAll('#film canvas').forEach(c => c.remove()); plain(); }
-  }
-  if (!film) return;
+  if (!root.classList.contains('js') || location.protocol === 'file:' || !window.Film) return plain();
+  window.__story = true;
+  const loader = document.querySelector('.loader');
+  window.Film.load(k => { loader.style.setProperty('--loaded', k); }).then(got => new Promise(r => setTimeout(r, 30, got))).then(got => {
+    if (!root.classList.contains('js')) return;
+    film = window.Film.init(got, plain); if (!film) throw new Error('no graphics');
+    if (window.__filmStill) window.__film = film;
+    root.classList.add('playing'); run();
+  }).catch(e => { console.warn('The film could not start:', e); if (film) return plain(); document.querySelectorAll('#film canvas').forEach(c => c.remove()); plain(); });
 
+  function run() {
   /* ---------- Chapters ---------- */
   const chapters = film.chapters;
   const track = document.querySelector('.story');
@@ -103,4 +107,5 @@
     heading = Math.min(chapters.length - 1, Math.max(0, from + (e.key === 'PageDown' ? 1 : -1))); pressed = e.timeStamp;
     goTo(heading);
   }, on);
+  }
 })();

@@ -60,10 +60,12 @@ html:not(.js) #film,html:not(.js) .timeline,html:not(.js) .cue,html:not(.js) .hu
 .js .hud{position:fixed;inset:0 0 auto;z-index:50;display:grid;grid-template-columns:1fr auto 1fr}
 .js .hud-actions{justify-self:end;display:flex;align-items:center;gap:22px;font-size:16px}
 .js .hud-chapter{font-size:16px}
-.js body{color:var(--text);transition:color .5s}
-.js.dusk{--text:var(--paper)}
-.js.dusk .place span{color:var(--saffron)}
-.js.dusk .contact a,.js.dusk .hud-link{text-decoration-color:var(--saffron)}
+.js{--text:var(--paper);background:#070b11}
+.js body{color:var(--text)}
+.js .place span{color:#f0a75a}
+.js .contact a,.js .hud-link{text-decoration-color:#f0a75a}
+.js .scene{text-shadow:0 1px 14px rgba(4,8,14,.55)}
+.js .btn{text-shadow:none}
 
 .js .stage{position:fixed;inset:0;z-index:10;pointer-events:none}
 .js .scene{position:absolute;inset:0;padding:0;max-width:none;opacity:0;visibility:hidden}
@@ -78,12 +80,18 @@ html:not(.js) #film,html:not(.js) .timeline,html:not(.js) .cue,html:not(.js) .hu
 .js .s-near .title{max-width:9em}
 .js .painted{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
 #film{position:fixed;inset:0;overflow:hidden;z-index:0}
-#film canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .7s}
+#film canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity 1.4s}
 #film.ready canvas{opacity:1}
-/* Haze behind the captions, so they read over any part of the scene */
-.haze{position:absolute;inset:0;--h:247,238,219;transition:opacity .5s;background:radial-gradient(ellipse 56% 74% at 6% 22%,rgba(var(--h),.95),rgba(var(--h),.88) 45%,rgba(var(--h),.42) 74%,rgba(var(--h),0))}
-.haze::before{content:'';position:absolute;inset:0 0 auto;height:92px;background:linear-gradient(rgba(var(--h),.88),rgba(var(--h),.6) 55%,rgba(var(--h),0))}
-.dusk .haze{--h:15,34,58}
+/* Shade behind the captions, so they read over any part of the scene */
+.haze{position:absolute;inset:0;opacity:0;transition:opacity 1.2s;background:radial-gradient(ellipse 62% 78% at 0 14%,rgba(5,9,15,.74),rgba(5,9,15,.56) 42%,rgba(5,9,15,.2) 72%,rgba(5,9,15,0)),linear-gradient(rgba(5,9,15,.5),rgba(5,9,15,0) 92px)}
+.playing .haze{opacity:1}
+@media (max-aspect-ratio:1/1){.haze{background:linear-gradient(rgba(5,9,15,.80),rgba(5,9,15,.66) 26%,rgba(5,9,15,.18) 42%,rgba(5,9,15,0) 52%)}}
+.loader{display:none}
+.js:not(.playing) .loader{display:block;position:fixed;left:var(--pad-x);right:var(--pad-x);bottom:max(18px,env(safe-area-inset-bottom));z-index:60;margin:0;font-size:16px;color:var(--paper)}
+.loader span{display:block;margin-bottom:10px}
+.loader::before,.loader::after{content:'';position:absolute;left:0;bottom:0;height:3px;width:100%;background:rgba(255,248,234,.22)}
+.loader::after{background:var(--paper);transform-origin:left;transform:scaleX(var(--loaded,0));transition:transform .3s}
+.js:not(.playing) .hud .hud-link,.js:not(.playing) .timeline,.js:not(.playing) .cue,.js:not(.playing) .hud-chapter{visibility:hidden}
 
 .js .timeline{position:fixed;left:var(--pad-x);right:var(--pad-x);bottom:max(18px,env(safe-area-inset-bottom));height:3px;background:rgba(255,248,234,.45);z-index:50}
 .timeline-fill{position:absolute;inset:0;background:var(--paper);transform-origin:left;transform:scaleX(var(--progress,0))}

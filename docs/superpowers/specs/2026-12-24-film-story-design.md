@@ -31,3 +31,10 @@ Video files, audio, a build step, changes to the résumé text.
 
 ## Builder's calls
 The character is modelled (not a photo likeness). The palette and signs replace the old black-and-lime look, and captions are plain first person. The sitting place is a bench on the Dubai waterfront.
+
+## Change of direction, 24 December 2026: realistic
+Himayat asked for the film to look real, like a game such as GTA, with a hood and a half-face mask, instead of drawn. The story, captions, path, scroll behaviour and fallbacks above still hold. What changed:
+- **How:** still live 3D, not a pre-made video, so the text stays sharp, phones get a proper portrait frame and rewinding is instant.
+- **Him:** a modelled body with simulated hoodie and trousers, motion-captured walk. The pheran is gone: he wears the hoodie in both places, seen from behind.
+- **Places:** Srinagar at dawn in mist; Dubai at night after rain. Far mountains, clouds and skyline are pictures rendered beforehand.
+- **Cost:** about 5 MB of assets, a loading bar, and no more opening from disk.

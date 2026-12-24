@@ -1,51 +1,110 @@
 /*
   The film. The scroll drives one GSAP timeline, 100 units long. FilmMap turns its progress into positions
-  for him, the aeroplane and the camera; this file lights the scene and draws it.
+  for him, the aeroplane and the camera; this file loads the assets, lights the scene and draws it.
 */
 (function () {
   'use strict';
-  const M = window.FilmMap;
-  const lerp = M.lerp, clamp = M.clamp, smooth = M.smooth;
+  const M = window.FilmMap, K = window.Kit;
+  const { lerp, clamp, smooth } = M;
 
-  // Light and air through the story. Colours between two rows are blended.
-  const MOODS = [
-    { p: 0, top: '#83bfd0', mid: '#d3e2d2', low: '#f7d3a6', fog: '#eed9b8', near: 70, far: 430, sky: '#dcecf2', earth: '#a8a06a', amb: 1.5, sun: '#ffdfae', pow: 2.9, dir: [-14, 13, 12], disc: [-230, 95, -560], dusk: 0 },
-    { p: .21, top: '#74b6cd', mid: '#cfe3d8', low: '#f3dcb4', fog: '#e4e0c8', near: 80, far: 450, sky: '#e2f0f5', earth: '#a8a06a', amb: 1.55, sun: '#ffe7c0', pow: 2.9, dir: [-10, 16, 12], disc: [-150, 170, -600], dusk: 0 },
-    { p: .25, top: '#4fa3c6', mid: '#a9d6e2', low: '#e6f0ea', fog: '#d3e8ea', near: 60, far: 300, sky: '#e6f5fb', earth: '#c9dfe2', amb: 1.7, sun: '#fff2d6', pow: 2.8, dir: [-6, 18, 12], disc: [60, 260, -600], dusk: 0 },
-    { p: .262, top: '#4fa3c6', mid: '#b5dce5', low: '#e6f0ea', fog: '#dcebeb', near: 26, far: 110, sky: '#e6f5fb', earth: '#c9dfe2', amb: 1.7, sun: '#fff2d6', pow: 2.8, dir: [-6, 18, 12], disc: [90, 260, -600], dusk: 0 },
-    { p: .272, top: '#4fa3c6', mid: '#b5dce5', low: '#e6f0ea', fog: '#dcebeb', near: 26, far: 110, sky: '#e6f5fb', earth: '#c9dfe2', amb: 1.7, sun: '#fff2d6', pow: 2.8, dir: [-6, 18, 12], disc: [120, 260, -600], dusk: 0 },
-    { p: .285, top: '#4fa3c6', mid: '#a9d6e2', low: '#e6f0ea', fog: '#d3e8ea', near: 60, far: 300, sky: '#e6f5fb', earth: '#c9dfe2', amb: 1.7, sun: '#fff2d6', pow: 2.8, dir: [-6, 18, 12], disc: [150, 250, -600], dusk: 0 },
-    { p: .312, top: '#62b4cc', mid: '#bfe3de', low: '#f8e6c0', fog: '#efe3c6', near: 90, far: 520, sky: '#e8f4f6', earth: '#d9bd8f', amb: 1.5, sun: '#fff0d0', pow: 3, dir: [-8, 17, 12], disc: [230, 230, -600], dusk: 0 },
-    { p: .74, top: '#5cb0c9', mid: '#c5e2d8', low: '#fbe0b0', fog: '#f2dfbb', near: 90, far: 520, sky: '#e8f2f2', earth: '#d9bd8f', amb: 1.45, sun: '#ffe9bf', pow: 3, dir: [10, 14, 12], disc: [260, 150, -600], dusk: 0 },
-    { p: .845, top: '#5a9fbc', mid: '#e0cfb4', low: '#ffc27e', fog: '#f2c999', near: 90, far: 520, sky: '#efe3d2', earth: '#cfa67c', amb: 1.3, sun: '#ffc987', pow: 2.8, dir: [16, 9, 6], disc: [210, 62, -600], dusk: .15 },
-    { p: .9, top: '#1c3b5c', mid: '#5d6c86', low: '#ee9560', fog: '#a06f62', near: 100, far: 640, sky: '#7f97b4', earth: '#57494a', amb: 1.0, sun: '#ff9d63', pow: .95, dir: [18, 6, -6], disc: [200, 2, -600], dusk: .85 },
-    { p: 1, top: '#0e2440', mid: '#33496a', low: '#d9835c', fog: '#5b5563', near: 110, far: 700, sky: '#6f8cb0', earth: '#40404e', amb: .95, sun: '#ff9d63', pow: .5, dir: [18, 6, -6], disc: [195, -50, -600], dusk: 1 }
-  ];
+  /* ---------- Loading ---------- */
+  const PICTURES = { srinagar: 'srinagar', srinagarSky: 'srinagar_sky', clouds: 'clouds', dubai: 'dubai', dubaiSky: 'dubai_sky', knit: 'knit', leather: 'leather', water: 'water', leaves: 'leaves', tuft: 'tuft', frond: 'frond', mist: 'mist' };
+  for (const n of ['asphalt', 'paving', 'concrete', 'wood', 'stone', 'plaster', 'steel', 'rock', 'grass', 'bark']) { PICTURES[n + '_c'] = n + '_c'; PICTURES[n + '_n'] = n + '_n'; }
+  const COLOUR = /(_c|leaves|tuft|frond)$/, STILL = /^(srinagar|clouds|dubai)/;
+  async function load(onProgress) {
+    const THREE = window.THREE, jobs = [], got = { tex: {} }; let done = 0;
+    const step = p => { jobs.push(p.then(v => { onProgress(++done / jobs.length); return v; })); };
+    const get = async url => { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); return r; };
+    step(get('assets/man.bin').then(r => r.arrayBuffer()).then(b => { got.man = window.Man.unpack(b); }));
+    step(get('assets/car.bin').then(r => r.arrayBuffer()).then(b => { got.car = window.Man.unpack(b); }));
+    for (const k of Object.keys(PICTURES)) step((async () => {
+      const blob = await (await get('assets/' + PICTURES[k] + '.webp')).blob(), pic = await createImageBitmap(blob, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+      const t = new THREE.Texture(pic); t.flipY = false; t.generateMipmaps = !STILL.test(k); t.minFilter = t.generateMipmaps ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.colorSpace = COLOUR.test(k) ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      t.wrapS = STILL.test(k) ? THREE.RepeatWrapping : THREE.RepeatWrapping; t.wrapT = STILL.test(k) || /leaves|tuft|frond|mist/.test(k) ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; if (/leaves|tuft|frond|mist/.test(k)) t.wrapS = THREE.ClampToEdgeWrapping; t.anisotropy = STILL.test(k) ? 1 : 8; t.needsUpdate = true; got.tex[k] = t;
+    })());
+    await Promise.all(jobs); return got;
+  }
+
+  /* ---------- Light and air, place by place ---------- */
+  const sunAt = (az, el) => { const a = az * Math.PI / 180, e = el * Math.PI / 180; return [Math.cos(a) * Math.cos(e), Math.sin(e), -Math.sin(a) * Math.cos(e)]; };
+  const MOODS = {
+    kashmir: { sun: '#ffb468', pow: 6.4, dir: sunAt(148, 13), env: 1.0, near: '#7f95a6', far: '#f0c795', dens: .0011, low: .0075, top: 3.2, exp: 1.5, bloom: .5, warm: .25 },
+    clouds: { sun: '#ffc48a', pow: 6.6, dir: sunAt(70, 12), env: 1.0, near: '#c3cbd2', far: '#ffe2bd', dens: .0004, low: 0, top: 9, exp: 1.2, bloom: .5, warm: .1 },
+    dubai: { sun: '#8fa8d8', pow: .55, dir: sunAt(110, 48), env: 1.0, near: '#2a2f3d', far: '#7a5348', dens: .0016, low: .006, top: 5, exp: 1.25, bloom: 1.0, warm: 0 },
+    night: { sun: '#8fa8d8', pow: .6, dir: sunAt(110, 48), env: 1.05, near: '#222838', far: '#6e4a42', dens: .0016, low: .006, top: 5, exp: 1.3, bloom: 1.05, warm: 0 }
+  };
+
+  // The far world: mountains, clouds and skyline, rendered beforehand and wrapped round the camera
+  function backdrop(THREE, tex) {
+    const u = { a: { value: tex.srinagar }, a2: { value: tex.srinagarSky }, b: { value: tex.clouds }, c: { value: tex.dubai }, c2: { value: tex.dubaiSky }, which: { value: 0 }, white: { value: 0 }, veil: { value: new THREE.Color('#dfe3e6') }, time: K.air.time, dim: { value: 1 } };
+    const m = new THREE.Mesh(new THREE.SphereGeometry(100, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: u,
+      vertexShader: 'varying vec3 v;void main(){v=position;vec4 e=viewMatrix*vec4(position+cameraPosition,1.);gl_Position=projectionMatrix*e;gl_Position.z=gl_Position.w*.9999;}',
+      fragmentShader: `varying vec3 v;uniform sampler2D a,a2,b,c,c2;uniform float which,white,time,dim;uniform vec3 veil;
+        vec3 hdr(vec3 c,float r){return pow(max(c,0.),vec3(2.2))*r;}
+        vec3 sect(sampler2D s,sampler2D full,float az,float el,vec4 r,float f0,float f1,float k){ vec2 q=vec2((r.y-az)/(r.y-r.x),(el-r.z)/(r.w-r.z)); vec2 e=smoothstep(vec2(0.),vec2(.02,.10),q)*smoothstep(vec2(0.),vec2(.02,.12),1.-q); e.y=max(e.y,step(q.y,.5)); float in_=e.x*e.y; vec3 far=hdr(textureLod(full,vec2((180.-az)/360.,clamp((el-f0)/(f1-f0),.004,.996)),0.).rgb,k); return in_>0.?mix(far,hdr(textureLod(s,clamp(q,0.,1.),0.).rgb,k),in_):far; }
+        void main(){ vec3 d=normalize(v); float az=degrees(atan(-d.z,d.x)), el=degrees(asin(clamp(d.y,-1.,1.))); float aw=az<-100.?az+360.:az; vec3 col;
+          if(which<.5) col=sect(a,a2,aw>180.?aw-360.:aw,max(el,.12),vec4(-40.,150.,-6.,42.),-90.,90.,2.);
+          else if(which<1.5) col=hdr(textureLod(b,vec2(fract((180.-az)/360.+time*.00012),clamp((el+50.)/100.,.002,.998)),0.).rgb,2.);
+          else col=sect(c,c2,aw>180.?aw-360.:aw,max(el,.06),vec4(-40.,150.,-2.,31.),-5.,85.,3.)*dim;
+          gl_FragColor=vec4(mix(col,veil,white),1.); }` }));
+    m.frustumCulled = false; m.renderOrder = -10; return { mesh: m, u };
+  }
+
+  // Colour grade: gentle contrast, cool shadows, warm highlights, a little more colour in the middle
+  function grade(THREE) {
+    return new THREE.Effect('Grade', `uniform float exposure, warm, fadeIn;
+      void mainImage(const in vec4 i, const in vec2 uv, out vec4 o){ vec3 c=max(i.rgb,0.)*exposure; float l=dot(c,vec3(.2126,.7152,.0722)); c*=mix(vec3(.93,.99,1.10),vec3(1.05+warm*.06,1.,.93-warm*.05),smoothstep(.02,.55,l)); c=mix(vec3(l),c,1.10); o=vec4(c*fadeIn,i.a); }`,
+      { uniforms: new Map([['exposure', new THREE.Uniform(1)], ['warm', new THREE.Uniform(0)], ['fadeIn', new THREE.Uniform(1)]]) });
+  }
+  // After tone mapping: the curve that gives film its blacks
+  function curve(THREE) { return new THREE.Effect('Curve', 'void mainImage(const in vec4 i,const in vec2 uv,out vec4 o){ vec3 c=clamp(i.rgb,0.,1.); vec3 s=c*c*(3.-2.*c); o=vec4(mix(c,s,.42),i.a); }'); }
 
   // onFail is called if the film has to stop later: graphics lost, or a device far too slow for it
-  function init(onFail) {
-    const gsap = window.gsap, ST = window.ScrollTrigger, THREE = window.THREE;
+  function init(got, onFail) {
+    const gsap = window.gsap, ST = window.ScrollTrigger, THREE = window.THREE, still = !!window.__filmStill;
     if (!gsap || !ST || !THREE) return null;
     const film = document.getElementById('film'), root = document.documentElement;
+    const small = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700 || (navigator.deviceMemory && navigator.deviceMemory < 4), quality = { low: small };
     let gl;
-    try { gl = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: !!window.__filmStill, powerPreference: 'high-performance' }); } catch (e) { return null; }
+    try { gl = new THREE.WebGLRenderer({ antialias: false, stencil: false, depth: false, preserveDrawingBuffer: still, powerPreference: 'high-performance' }); } catch (e) { return null; }
     gsap.registerPlugin(ST); ST.config({ ignoreMobileResize: true });
     film.insertBefore(gl.domElement, film.firstChild);
-    gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap;
+    gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.toneMapping = THREE.NoToneMapping;
     gl.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); onFail(); });
 
-    const scene = new THREE.Scene(), fogColor = new THREE.Color();
-    scene.fog = new THREE.Fog('#ffffff', 80, 400); scene.fog.color = fogColor;
-    const fog = { color: { value: fogColor }, near: { value: 80 }, far: { value: 400 } };
-    const world = window.Scenes.build(scene, fog), D = world.dubai.userData, K = world.kashmir.userData;
-    const man = window.Character.mount(scene);
-    const hemi = new THREE.HemisphereLight('#fff', '#888', 1.5), sun = new THREE.DirectionalLight('#fff', 3), lamp = new THREE.PointLight('#ffc877', 0, 14, 1.6), lap = new THREE.PointLight('#cfeaf6', 0, 2.2, 1.8);
-    sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
-    Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 70 });
-    scene.add(hemi, sun, sun.target, lamp, lap); lamp.position.copy(D.lampAt);
-    const cam = new THREE.PerspectiveCamera(40, 1, .2, 1000);
+    const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2('#888', .001);
+    const cam = new THREE.PerspectiveCamera(40, 1, .25, 9000); cam.layers.enable(1); scene.add(cam);
+    const far = backdrop(THREE, got.tex); scene.add(far.mesh);
+    const world = window.World.build(scene, got.tex, quality, got.car), D = world.dubai.userData, S = world.kashmir.userData, man = window.Man.mount(THREE, scene, got.man, got.tex);
 
-    const rows = MOODS.map(m => Object.assign({}, m, { c: ['top', 'mid', 'low', 'fog', 'sky', 'earth', 'sun'].reduce((o, k) => { o[k] = new THREE.Color(m[k]); return o; }, {}) }));
+    /* Reflected light: the far world, blurred, once for each place */
+    const pm = new THREE.PMREMGenerator(gl), envs = {};
+    { const s = new THREE.Scene(), b = backdrop(THREE, got.tex); s.add(b.mesh); const floor = new THREE.Mesh(new THREE.CircleGeometry(60, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ fog: false })); floor.position.y = -6; s.add(floor);
+      const cards = new THREE.Group(); s.add(cards); [['#ffb56b', 7, 0, 7, 9], ['#ffb56b', 7, -16, 7, 9], ['#ffb56b', 7, 14, 7, 8], ['#ff8a4a', 2.4, 6, 2.5, -9], ['#9fd6ff', 1.6, -9, 3, -9], ['#ffd9a0', 1.3, 0, 3.5, 13]].forEach(([c, k, x, y, z], i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(i < 3 ? 1.6 : 7, i < 3 ? .7 : 3), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide, fog: false })); m.position.set(x, y, z); m.lookAt(0, 0, 0); cards.add(m); });
+      for (const [k, w, f] of [['kashmir', 0, '#3b3a2c'], ['clouds', 1, '#b9b6b2'], ['dubai', 2, '#1a1613']]) { b.u.which.value = w; floor.material.color.set(f); if (w === 0) floor.material.color.multiplyScalar(1.1); cards.visible = w === 2; if (!still || still === true) envs[k] = pm.fromScene(s, w === 2 ? .015 : .01, .1, 1000).texture; } pm.dispose(); }
+
+    const sun = new THREE.DirectionalLight('#fff', 3); sun.castShadow = true; const sm = small ? 1024 : 2048; sun.shadow.mapSize.set(sm, sm); sun.shadow.bias = -.0004; sun.shadow.normalBias = .025; sun.shadow.radius = 2.5;
+    const REACH = small ? 11 : 15; Object.assign(sun.shadow.camera, { left: -REACH, right: REACH, top: REACH, bottom: -REACH, near: 1, far: 90 }); scene.add(sun, sun.target);
+    // Street lamps and signs: only the nearest few are switched on, fading in and out with distance
+    const spots = D.lamps.map(([x, y, z]) => ({ x, y, z, c: '#ffc08a', k: 58, d: 15 })).concat([[5.3, 2.5, .4, '#dfeef2', 8], [9.6, 2.5, .4, '#dfeef2', 8], [21.6, 3.4, -1.9, '#ffc98a', 22], [30.6, 3.6, -1.2, '#ff8a55', 20], [41.4, 3, -2, '#fff0d4', 10], [47, 3, -2, '#fff0d4', 10], [54.6, 5.6, .4, '#e8f4ff', 9], [70, -.4, 10, '#fff1d6', 60], [81.9, .6, -2.2, '#ff3a1c', 2.5], [M.BENCH_X, .25, 1.0, '#ffb060', 1.2]].map(([x, y, z, c, k]) => ({ x, y, z, c, k, d: 10 })));
+    const pool = Array.from({ length: small ? 3 : 6 }, () => { const l = new THREE.PointLight('#fff', 0, 18, 2); scene.add(l); return l; });
+    const lap = new THREE.PointLight('#a9d4ff', 0, 1.6, 2); scene.add(lap);
+
+    // Every surface goes through the same air
+    scene.traverse(o => { for (const m of [].concat(o.material || [])) { if (m.userData.aired || !m.fog || m.isShaderMaterial) continue; m.userData.aired = true; const own = Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') ? m.onBeforeCompile : null, key = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey() : own ? String(own) : ''; m.onBeforeCompile = s => { K.withAir(s); if (own) own(s); }; m.customProgramCacheKey = () => key; } });
+    const mirror = K.mirror(small ? 512 : 1024);
+
+    /* ---------- Picture: occlusion, depth of field, bloom, film ---------- */
+    const composer = new THREE.EffectComposer(gl, { frameBufferType: THREE.HalfFloatType, multisampling: small ? 2 : 4 });
+    composer.addPass(new THREE.RenderPass(scene, cam));
+    let ao = null, dof = null, dofPass = null;
+    if (!small) {
+      ao = new THREE.N8AOPostPass(scene, cam, 1, 1); Object.assign(ao.configuration, { aoRadius: 1.1, distanceFalloff: .6, intensity: 2.6, halfRes: true, depthAwareUpsampling: true, gammaCorrection: false }); ao.setQualityMode('Medium'); composer.addPass(ao);
+      dof = new THREE.DepthOfFieldEffect(cam, { bokehScale: 2.2, worldFocusDistance: 6, worldFocusRange: 9, resolutionScale: .5 }); dofPass = new THREE.EffectPass(cam, dof); composer.addPass(dofPass);
+    }
+    const bloom = new THREE.BloomEffect({ mipmapBlur: true, luminanceThreshold: .95, luminanceSmoothing: .35, intensity: .8, radius: .72 }), G = grade(THREE), vig = new THREE.VignetteEffect({ offset: .28, darkness: .58 });
+    const noise = new THREE.NoiseEffect({ blendFunction: THREE.BlendFunction.OVERLAY, premultiply: false }); noise.blendMode.opacity.value = .055;
+    composer.addPass(new THREE.EffectPass(cam, bloom, G, new THREE.ToneMappingEffect({ mode: THREE.ToneMappingMode.AGX }), curve(THREE), vig, noise));
 
     /* ---------- Captions on the timeline ---------- */
     const tl = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
@@ -59,122 +118,108 @@
       start += len;
     });
     tl.to('.leg.one', { opacity: 1, duration: .5 }, 22.6).to('.leg.one', { autoAlpha: 0, duration: .5 }, 26)
-      .to('.leg.two', { opacity: 1, duration: .5 }, 27).set({}, {}, 100);
+      .to('.leg.two', { opacity: 1, duration: .5 }, 27.6).set({}, {}, 100);
     const scrub = ST.create({ trigger: '.story', start: 'top top', end: 'bottom bottom' });
 
     /* ---------- Size and quality ---------- */
     let W = 1, H = 1, wide = true, reach = 1;
-    const ratios = [Math.min(window.devicePixelRatio || 1, 2), 1.4, 1, .75].filter((r, i, a) => i === 0 || r < a[0]);
-    let q = 0, slow = 0, counted = 0;
+    // Each step gives something up: sharpness first, then depth of field, occlusion, reflections, shadows
+    const dpr = Math.min(window.devicePixelRatio || 1, small ? 1.5 : 1.75), STEPS = small ? [{ r: dpr }, { r: 1 }, { r: .8 }, { r: .7, mirror: 2 }, { r: .55, mirror: 2, flat: 1 }] : [{ r: dpr }, { r: Math.min(dpr, 1.25) }, { r: 1 }, { r: 1, dof: 0 }, { r: .85, dof: 0, ao: 0 }, { r: .7, dof: 0, ao: 0, mirror: 2 }, { r: .55, dof: 0, ao: 0, mirror: 2, flat: 1 }];
+    let q = 0, slow = 0, counted = 0, frame = 0;
     function size() {
-      W = film.clientWidth; H = film.clientHeight; const a = W / H;
+      const s = STEPS[q]; W = film.clientWidth; H = film.clientHeight; const a = W / H;
       wide = a > 1; reach = a < 1.25 ? 1 + (1.25 - a) * .68 : 1;
-      gl.setPixelRatio(ratios[q]); gl.setSize(W, H, false);
+      gl.setPixelRatio(s.r); composer.setSize(W, H, false); if (dofPass) dofPass.enabled = s.dof !== 0; if (ao) ao.enabled = s.ao !== 0; sun.castShadow = !s.flat;
       cam.aspect = a; const fx = wide ? .65 : .5, fy = wide ? .56 : .69;       // he stands clear of the captions
       cam.setViewOffset(W, H, (.5 - fx) * W, (.5 - fy) * H, W, H);
     }
     let before = 0, spent = 0;
-    function watch(dt) {                               // drop resolution, then shadows, if the device can't keep up
-      const gap = dt > 200 && before <= 200; before = dt;
+    function watch(dt) {                               // give up one step at a time if the device can't keep up
+      const gap = dt > 400 && before <= 400; before = dt;
       if (gap) return;                                 // a single pause, such as a switched tab
-      counted++; spent += dt; if (dt > 27) slow++;
-      if (counted < 50 && !(spent > 2000 && counted > 5)) return;
-      if (slow > counted * .6) {
-        if (q < ratios.length - 1) { q = spent / counted > 90 ? ratios.length - 1 : q + 1; size(); }
-        else if (sun.castShadow) sun.castShadow = false;
-        else if (spent / counted > 180) return onFail();
-      }
+      counted++; spent += dt; if (dt > 26) slow++;
+      if (counted < 40 && !(spent > 1800 && counted > 4)) return;
+      if (slow > counted * .55) { const avg = spent / counted; if (q < STEPS.length - 1) { q = Math.min(STEPS.length - 1, q + (avg > 90 ? 3 : avg > 45 ? 2 : 1)); size(); } else if (avg > 200) return onFail(); }
       counted = slow = spent = 0;
     }
 
     /* ---------- Draw ---------- */
-    let lastP = -1, dir = 1, amp = 0, still = 1, ready = false;
+    let lastP = -1, dir = 1, amp = 0, idle = 1, ready = false;
     let play = 0, speed = 0;                            // where the film is, and how fast it is moving
-    let turned = null, spin = 0, backed = 0, steps = null, stepSet = '', ground = 0;
-    const base = new THREE.Vector3(), look = new THREE.Vector3(), v = new THREE.Vector3(), tmp = new THREE.Color(), tmpF = new THREE.Vector3();
-    const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+    let turned = null, spin = 0, backed = 0, steps = null, stepSet = '', ground = 0, headTurn = 0;
+    const base = new THREE.Vector3(), look = new THREE.Vector3(), v = new THREE.Vector3(), f3 = new THREE.Vector3(), headAt = new THREE.Vector3(), c1_ = new THREE.Color(), mouse = { x: 0, y: 0, tx: 0, ty: 0 };
     if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) window.addEventListener('pointermove', e => { mouse.tx = e.clientX / window.innerWidth - .5; mouse.ty = e.clientY / window.innerHeight - .5; }, { passive: true });
+    const bump = (p, at, w) => smooth(1 - Math.abs(p - at) / w);
+    const IN = .2525, OUT = .2865;                      // into the clouds, and out of them above Dubai
 
-    function light(p, focus) {
-      let i = 0; while (i < rows.length - 2 && p > rows[i + 1].p) i++;
-      const a = rows[i], b = rows[i + 1], t = smooth((p - a.p) / (b.p - a.p)), mix = (c, k) => c.lerpColors(a.c[k], b.c[k], t), n = k => lerp(a[k], b[k], t);
-      const s = world.sky; mix(s.u.top.value, 'top'); mix(s.u.mid.value, 'mid'); mix(s.u.low.value, 'low'); mix(fogColor, 'fog');
-      scene.fog.near = fog.near.value = n('near'); scene.fog.far = fog.far.value = n('far');
-      mix(hemi.color, 'sky'); mix(hemi.groundColor, 'earth'); hemi.intensity = n('amb'); mix(sun.color, 'sun'); sun.intensity = n('pow');
+    function light(p, place, dt) {
+      const inside = place === 'clouds', a = inside ? MOODS.clouds : place === 'kashmir' ? MOODS.kashmir : MOODS.dubai, b = place === 'dubai' ? MOODS.night : a, t = place === 'dubai' ? smooth((p - .8) / .1) : 0, n = k => lerp(a[k], b[k], t), mix = (o, k) => o.set(a[k]).lerp(c1_.set(b[k]), t);
+      const white = Math.max(bump(p, IN, .010), bump(p, OUT, .011)); far.u.which.value = inside ? 1 : place === 'kashmir' ? 0 : 2; far.u.white.value = Math.pow(white, .7) * .94; far.u.dim.value = 1; far.u.veil.value.set(p < .27 ? '#cfd3d6' : '#6d6a78');
+      scene.environment = envs[place]; scene.environmentIntensity = n('env');
+      mix(sun.color, 'sun'); sun.intensity = n('pow') * (1 - white * .7);
+      const A = K.air; mix(A.airNear.value, 'near'); mix(A.airSun.value, 'far'); A.airDir.value.set(...(place === 'dubai' ? sunAt(20, 2) : place === 'kashmir' ? sunAt(148, 6) : a.dir)); A.airDens.value = scene.fog.density = n('dens') + white * .10; A.airLow.value = n('low'); A.airTop.value = n('top'); if (white > .01) { A.airNear.value.lerp(far.u.veil.value, white); A.airSun.value.lerp(far.u.veil.value, white); }
+      G.uniforms.get('exposure').value = n('exp'); G.uniforms.get('warm').value = n('warm'); bloom.intensity = n('bloom');
       // The shadow map moves in whole texels, or shadow edges would crawl as he walks
-      const grain = 34 / sun.shadow.mapSize.x * 8; focus = tmpF.set(Math.round(focus.x / grain) * grain, Math.round(focus.y / grain) * grain, Math.round(focus.z / grain) * grain);
-      sun.target.position.copy(focus); sun.position.set(focus.x + lerp(a.dir[0], b.dir[0], t) * 1.6, focus.y + lerp(a.dir[1], b.dir[1], t) * 1.6, focus.z + lerp(a.dir[2], b.dir[2], t) * 1.6);
-      const dusk = n('dusk');
-      s.dome.position.copy(cam.position); s.stars.position.copy(cam.position); s.stars.material.opacity = Math.max(0, dusk - .5) * 1.5;
-      s.sun.position.set(cam.position.x + lerp(a.disc[0], b.disc[0], t), cam.position.y + lerp(a.disc[1], b.disc[1], t), cam.position.z + lerp(a.disc[2], b.disc[2], t)); s.sun.lookAt(cam.position);
-      s.sun.material.color.set('#fff6dd').lerp(tmp.set('#ffb070'), dusk); s.sun.material.opacity = 1 - smooth((dusk - .6) / .3);
-      D.glow.opacity = smooth((dusk - .1) / .6); lamp.intensity = dusk * 26; lap.intensity = p > .885 ? dusk * 1.1 : 0;
-      for (const w of [K.lake, D.creek]) { w.uniforms.light.value.copy(s.u.low.value).lerp(s.u.mid.value, .45); }
-      K.lake.uniforms.deep.value.set('#2f858d'); D.creek.uniforms.deep.value.set('#1f8791').lerp(tmp.set('#123752'), dusk);
-      world.clouds.mat.emissiveIntensity = .35 * (1 - dusk);
-      root.classList.toggle('dusk', p > .874);
+      const g = 2 * REACH / sun.shadow.mapSize.x * 8; f3.set(Math.round(base.x / g) * g, Math.round(base.y / g) * g, Math.round(base.z / g) * g); sun.target.position.copy(f3); sun.position.set(f3.x + a.dir[0] * 42, f3.y + a.dir[1] * 42, f3.z + a.dir[2] * 42);
+      if (place === 'dubai') {
+        const near = spots.map(s => [Math.hypot(s.x - base.x - 1, (s.z - base.z) * .6), s]).sort((x, y) => x[0] - y[0]);
+        pool.forEach((l, i) => { const [d, s] = near[i], edge = near[pool.length][0]; l.position.set(s.x, s.y, s.z); l.color.set(s.c); l.distance = s.d + 4; l.intensity = s.k * smooth((edge - d) / 3.5) * smooth((26 - d) / 6); });
+      } else pool.forEach(l => { l.intensity = 0; });
     }
 
-    function draw(p, time, dt) {
-      const s = M.stateAt(p, dir), P = M.planeAt(p), shot = M.shotAt(p);
-      const inDubai = p >= M.SWAP;
-      world.kashmir.visible = !inDubai; world.dubai.visible = inDubai;
-
+    function pose(p, time, dt) {
+      const s = M.stateAt(p, dir), P = M.planeAt(p), inDubai = p >= M.SWAP, place = p < IN ? 'kashmir' : p < OUT ? 'clouds' : 'dubai';
+      world.kashmir.visible = place === 'kashmir'; world.dubai.visible = place === 'dubai';
       // Aeroplane
       const pl = world.plane, bob = P.air * Math.sin(time * 1.1) * .22;
       pl.g.visible = p > .02 && p < .6; pl.g.position.set(P.x, P.y + bob, M.PLANE_Z); pl.g.rotation.set(P.air * Math.sin(time * .7) * .03, 0, P.pitch * Math.PI / 180);
-      pl.props.forEach((k, i) => { k.p.rotation.x += Math.min(dt, 60) * .035 * P.power * (i ? 1 : -1); k.disc.material.opacity = P.power * .32; k.blades.visible = P.power < .99 || Math.floor(time * 30) % 2 === 0; });
+      pl.props.forEach((k, i) => { k.p.rotation.x += Math.min(dt, 60) * .035 * P.power * (i ? 1 : -1); k.disc.material.opacity = P.power * .8; k.blades.visible = P.power < .8; });
       pl.open.visible = P.air < .02 && Math.abs(p - .27) > .035; pl.gear.visible = P.y < 9;
 
-      // Clouds: a layer the aeroplane climbs through, moving with it so the change of country is hidden
-      const c = world.clouds; c.sea.visible = p > .23 && p < .306; c.sea.position.set(P.x - (p - .26) * 1500, 43, -20); c.high.position.x = (inDubai ? 60 : 0) + time * .25;
-
       // Him
-      const sit = s.pose === 'sit' ? smooth((p - M.SIT - .008) / .014) : 0, hidden = s.pose === 'fly';
-      man.root.visible = !hidden; man.dress(p < .27 ? 'kashmir' : 'dubai');
-      const secs = Math.max(dt, 1) / 1000;
-      const typing = sit === 1 && Math.sin(time * .6) > -.35 ? Math.sin(time * 11) * 1.3 : 0;
+      const sit = s.pose === 'sit' ? smooth((p - M.SIT - .008) / .016) : 0, hidden = s.pose === 'fly', secs = Math.max(dt, 1) / 1000; man.root.visible = !hidden;
       // He turns round smoothly, stepping on the spot, instead of flipping
-      const wish = s.heading + (s.facing < 0 ? 180 : 0);
-      if (turned === null || hidden || stepSet !== s.set) turned = wish;
+      const wish = s.heading + (s.facing < 0 ? 180 : 0); if (turned === null || hidden || stepSet !== s.set) turned = wish;
       let off = (wish - turned) % 360; if (off > 180) off -= 360; if (off < -180) off += 360;
-      const was = turned; turned += off * (1 - Math.exp(-secs / .14)); spin += (Math.abs(turned - was) / secs / 260 - spin) * (1 - Math.exp(-secs / .1));
+      const was = turned; turned += off * (1 - Math.exp(-secs / .16)); spin += (Math.abs(turned - was) / secs / 260 - spin) * (1 - Math.exp(-secs / .1));
       // Steps come from the distance walked, so a planted foot never slides. Very fast scrolling caps how quickly his legs go.
-      const gait = M.gaitAt(s.walked, s.set === 'dubai' ? 'dubai' : 'kashmir');
-      if (steps === null || hidden || stepSet !== s.set) { steps = gait.phase; ground = gait.phase; stepSet = s.set; }
-      let more = Math.abs(gait.phase - ground); ground = gait.phase; more = Math.min(more, secs * 2.9);
-      const shuffle = Math.min(1, spin) * (1 - amp); steps += more + shuffle * secs * 1.5;
-      const door = s.set === 'dubai' ? 0 : M.DOOR_X, c1 = Math.cos(turned * Math.PI / 180), s1 = Math.sin(turned * Math.PI / 180);
-      const onSteps = s.z < -.6 && !hidden;
-      man.pose(sit ? 'sit' : 'walk', steps, amp * (1 - sit), sit, typing, Math.sin(time * 1.6), { stride: gait.stride, shuffle: sit ? 0 : shuffle, high: onSteps ? d => M.groundAt(s.x + c1 * d, s.z - s1 * d, door) - s.y : undefined });
-      man.place(s.x, s.y, s.z, turned);
-      const head = man.joints.head; head.rotation.y = lerp(0, sit === 1 ? Math.sin(time * .23) * .12 : 0, sit);
-      if (!sit && amp < .5) head.rotation.y = Math.sin(time * .5) * .22 * (1 - amp * 2);
+      const gait = M.gaitAt(s.walked, s.set === 'dubai' ? 'dubai' : 'kashmir'); if (steps === null || hidden || stepSet !== s.set) { steps = gait.phase; ground = gait.phase; stepSet = s.set; }
+      let more = Math.abs(gait.phase - ground); ground = gait.phase; more = Math.min(more, secs * 2.6); const shuffle = Math.min(1, spin) * (1 - amp); steps += more + shuffle * secs * 1.2;
+      const door = s.set === 'dubai' ? 0 : M.DOOR_X, cs = Math.cos(turned * Math.PI / 180), sn = Math.sin(turned * Math.PI / 180), onSteps = s.z < -.6 && !hidden;
+      const typing = sit === 1 && Math.sin(time * .6) > -.45 ? 1 : 0, glance = sit === 1 ? Math.sin(time * .21) * .16 : amp < .5 ? Math.sin(time * .43) * .32 * (1 - amp * 2) : Math.sin(time * .31) * .08; headTurn += (glance - headTurn) * (1 - Math.exp(-secs / .35));
+      if (!hidden) { man.pose({ phase: steps, amp: amp * (1 - sit), stride: gait.stride, sit, time, look: headTurn, typing, shuffle: sit ? 0 : shuffle, high: onSteps ? d => M.groundAt(s.x + cs * d, s.z - sn * d, door) - s.y : undefined }); man.place(s.x, s.y, s.z + (sit ? .30 * sit : 0), turned); }
+      lap.intensity = 0; if (man.lap.visible) { man.lap.getWorldPosition(v); lap.position.set(v.x - Math.sin(turned / 57.3) * 0 + .0, v.y + .16, v.z + .02); lap.intensity = .22 * sit; }
 
       // Things that answer him
       if (inDubai) D.answers.forEach(a => { const to = p >= M.LAND && s.x >= a.x ? 1 : 0; if (a.k !== to || !ready) { a.k += clamp(to - a.k, -dt / 1000 * a.speed, dt / 1000 * a.speed); if (Math.abs(a.k - to) < .002) a.k = to; a.run(smooth(a.k)); } });
-      D.strata.visible = p > .7 && p < .862;
-      D.strata.position.x = clamp(s.x + (wide ? .9 : 0), D.P0 + 2.5, D.P1 - 2.5);
+      D.strata.visible = p > .7 && p < .862; D.strata.position.x = clamp(s.x + (wide ? .9 : 0), D.P0 + 2.5, D.P1 - 2.5);
 
       // Camera
-      const f = shot.follow;
-      base.set(lerp(s.x, P.x, f), lerp(0, P.y, f), lerp(0, -5.2, f));
-      look.fromArray(shot.look); v.fromArray(shot.pos).sub(look).multiplyScalar(lerp(reach, 1 + (reach - 1) * .35, smooth((p - .9) / .04))).add(look);
-      if (p > .97) { v.x += Math.sin(time * .12) * .9 * smooth((p - .97) / .03); v.y += Math.sin(time * .17) * .15; }
+      const shot = M.shotAt(p), f = shot.follow; base.set(lerp(s.x, P.x, f), lerp(0, P.y, f), lerp(0, -5.2, f));
+      look.fromArray(shot.look); v.fromArray(shot.pos).sub(look).multiplyScalar(lerp(reach, 1 + (reach - 1) * .35, Math.max(smooth((p - .9) / .04), 1 - smooth((p - .01) / .03)))).add(look);
+      // A hand holds this camera: it breathes, and dips a little with his steps
+      const w = (1 - f) * (1 - sit * .6), st = steps * Math.PI * 4; v.x += Math.sin(time * .43) * .035 * w; v.y += Math.sin(time * .61 + 1) * .026 * w + Math.sin(st) * .010 * amp * w; look.y += Math.sin(st + .6) * .006 * amp * w; look.z += Math.sin(st / 2) * .008 * amp * w;
+      if (p > .97) { v.x += Math.sin(time * .12) * .9 * smooth((p - .97) / .03); v.y += Math.sin(time * .17) * .12; }
       mouse.x += (mouse.tx - mouse.x) * .05; mouse.y += (mouse.ty - mouse.y) * .05;
-      cam.position.copy(base).add(v); cam.position.x += mouse.x * .9; cam.position.y -= mouse.y * .5;
-      if (cam.position.y < .4 && (p < .77 || p > .86)) cam.position.y = .4;
+      cam.position.copy(base).add(v); cam.position.x += mouse.x * .9; cam.position.y -= mouse.y * .5; if (cam.position.y < .4 && (p < .77 || p > .86)) cam.position.y = .4;
       cam.fov = shot.fov + (wide ? 0 : 6); look.add(base); cam.lookAt(look); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+      if (dof) { headAt.set(lerp(s.x, P.x, f), lerp(s.y + 1.2, P.y + 3, f), lerp(s.z, -6.5, f)); const d = cam.position.distanceTo(headAt); dof.cocMaterial.worldFocusDistance = p > .77 && p < .855 ? 13 : d; dof.cocMaterial.worldFocusRange = d * lerp(3.2, 6, f) + 40 * smooth((p - .9) / .06); dof.bokehScale = lerp(1.15, .5, smooth((p - .9) / .06)); }
 
-      light(p, base);
-      const w = inDubai ? D : K; w.move(time); (inDubai ? D.creek : K.lake).uniforms.time.value = time;
+      light(p, place, dt); K.air.time.value = time; if (place === 'kashmir') S.move(time); else if (place === 'dubai') D.move(time);
+      root.classList.toggle('dusk', p > .29);
+      return { s, place, hidden, sit };
+    }
 
-      // His outline on screen, for tests
-      if (!window.__filmStill) { gl.render(scene, cam); return; }
-      let l = 9e9, t = 9e9, r = -9e9, b = -9e9;
-      for (let i = 0; i < 8; i++) { v.set(s.x + (i & 1 ? .32 : -.32), s.y + (i & 2 ? 1.78 - sit * .42 : 0), s.z + (i & 4 ? .25 : -.25)).project(cam); const X = (v.x + 1) / 2 * W, Y = (1 - v.y) / 2 * H; l = Math.min(l, X); r = Math.max(r, X); t = Math.min(t, Y); b = Math.max(b, Y); }
-      Object.assign(film.dataset, { p: p.toFixed(4), pose: s.pose, set: inDubai ? 'dubai' : 'kashmir', dress: man.root.userData.dress, man: hidden ? '' : [l, t, r, b].map(Math.round).join() });
-
+    function shoot(place, p) {
+      const set = place === 'dubai' ? D : place === 'kashmir' ? S : null, every = STEPS[q].mirror || 1; K.air.mirrorOn.value = set ? 1 : 0;
+      if (set && (still || frame++ % every === 0)) { mirror.render(gl, scene, cam, set.level, set.hide); gl.shadowMap.autoUpdate = false; }
+      composer.render(); gl.shadowMap.autoUpdate = true;
+    }
+    // His outline on screen, for tests
+    function report(o, p) {
+      const { s, sit } = o; let l = 9e9, t = 9e9, r = -9e9, b = -9e9;
+      for (let i = 0; i < 8; i++) { v.set(s.x + (i & 1 ? .36 : -.36), s.y + (i & 2 ? 1.88 - sit * .46 : 0), s.z + (i & 4 ? .28 : -.28)).project(cam); const X = (v.x + 1) / 2 * W, Y = (1 - v.y) / 2 * H; l = Math.min(l, X); r = Math.max(r, X); t = Math.min(t, Y); b = Math.max(b, Y); }
+      Object.assign(film.dataset, { p: p.toFixed(4), pose: s.pose, set: p >= M.SWAP ? 'dubai' : 'kashmir', place: o.place, man: o.hidden ? '' : [l, t, r, b].map(Math.round).join() });
     }
 
     gsap.ticker.lagSmoothing(0);
@@ -190,32 +235,35 @@
       play = clamp(play, 0, 1);
       if (tl.progress() !== play) tl.progress(play);
       const p = play, step = p - lastP, moved = Math.abs(step) > 1.5e-5;
-      if (moved) still = 0; else still += dt;
+      if (moved) idle = 0; else idle += dt;
       // A small nudge backwards doesn't turn him round; a real rewind does
       if (lastP >= 0) backed = step < 0 ? backed - step : step > 0 ? Math.max(0, backed - step * 3) : backed;
       if (backed > .0035) { dir = -1; backed = Math.min(backed, .005); } else if (backed < .001) dir = 1;
-      if (still > 900) { dir = 1; backed = 0; }        // he turns back to the road when you stop
+      if (idle > 900) { dir = 1; backed = 0; }          // he turns back to the road when you stop
       const pace = Math.abs(speed) * 154, target = clamp((pace - .06) / .5, 0, 1);       // metres a second, near enough
-      amp += (target - amp) * (1 - Math.exp(-dt / (target > amp ? 130 : 210))); if (Math.abs(target - amp) < .003) amp = target;
-      lastP = p; draw(p, time, Math.min(dt, 100));
-      if (!ready) { ready = true; film.classList.add('ready'); } else if (!window.__filmStill) watch(dt);
+      amp += (target - amp) * (1 - Math.exp(-dt / (target > amp ? 130 : 230))); if (Math.abs(target - amp) < .003) amp = target;
+      lastP = p; const o = pose(p, time, Math.min(dt, 100));
+      if (still) report(o, p); else shoot(o.place, p);
+      if (!ready) { ready = true; film.classList.add('ready'); } else if (!still) watch(dt);
     };
-    gsap.ticker.add(tick);
+    size(); window.addEventListener('resize', size);
+    if (document.fonts) Promise.all(["600 40px 'Barlow Condensed'", '400 40px Rakkas'].map(f => document.fonts.load(f))).then(() => { world.redraw(); man.redraw(); }, () => {});
 
     // Hand every shape, picture and shader to the graphics card now, so nothing stutters when it first comes into view
-    const warm = [];
-    scene.traverse(o => { warm.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
-    if (!window.__filmStill) { gl.setSize(64, 64, false); gl.render(scene, cam); }
-    warm.forEach(([o, vis, cull]) => { o.visible = vis; o.frustumCulled = cull; });
-    size(); window.addEventListener('resize', size);
-    if (document.fonts) Promise.all(["600 40px 'Barlow Condensed'", '400 40px Rakkas'].map(f => document.fonts.load(f))).then(world.redraw, () => {});
+    if (!still) for (const p of [.31, .27, .9, .75, .1, 0]) { ready = false; pose(p, 0, 16); shoot(p < IN ? 'kashmir' : p < OUT ? 'clouds' : 'dubai', p); } ready = false; turned = steps = null; counted = 0;
+    gsap.ticker.add(tick);
     function stop() {
       gsap.ticker.remove(tick); scrub.kill(); tl.kill(); window.removeEventListener('resize', size);
       gsap.set('.scene,.leg', { clearProps: 'all' });
       gl.domElement.remove(); gl.dispose();
     }
-    return { chapters, stop };
+    const api = { chapters, stop };
+    // For still pictures while working on the film: draws one frame at p, walking or standing
+    if (still) api.still = (p, a, time, view) => { gsap.ticker.remove(tick); amp = a === undefined ? 1 : a; tl.progress(p); turned = steps = null; ready = false; const o = pose(p, time || 3, 16); D.answers.forEach(x => { x.k = o.place === 'dubai' && o.s.x >= x.x ? 1 : 0; x.run(x.k); }); film.classList.add('ready'); if (view) { cam.clearViewOffset(); cam.position.set(...view[0]); cam.fov = view[2] || 40; cam.lookAt(...view[1]); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); if (dof) dof.cocMaterial.worldFocusDistance = Math.hypot(view[0][0] - view[1][0], view[0][1] - view[1][1], view[0][2] - view[1][2]); } shoot(o.place, p); report(o, p); };
+    if (still) api.frame = (p, a, time, dt) => { gsap.ticker.remove(tick); amp = a; tl.progress(p); const o = pose(p, time, dt); ready = true; film.classList.add('ready'); shoot(o.place, p); };
+    if (still) Object.assign(api, { scene, cam, gl, world, man, light: sun, composer });
+    return api;
   }
 
-  window.Film = { init };
+  window.Film = { load, init };
 })();

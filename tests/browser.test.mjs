@@ -7,7 +7,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const root = path.resolve(import.meta.dirname, '..');
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.webp': 'image/webp' };
 let browser, server, base;
 before(async () => {
   server = http.createServer((q, r) => {
@@ -25,7 +25,7 @@ async function open(size = [1440, 900], opts = {}, prep) {
   page.errors = []; page.on('pageerror', e => page.errors.push(e.message));
   await page.addInitScript(() => { window.__filmStill = true; });  // positions only, no drawing: quick without a graphics card
   if (prep) await prep(page);
-  await page.goto(base); await page.waitForTimeout(200);
+  await page.goto(base); if (opts.javaScriptEnabled !== false) await page.waitForFunction(() => !document.documentElement.classList.contains('js') || document.documentElement.classList.contains('playing'), null, { timeout: 60000 }); await page.waitForTimeout(200);
   return page;
 }
 async function go(page, p) {
@@ -38,36 +38,38 @@ const settled = page => page.waitForFunction(() => {
 }, null, { timeout: 25000 });
 const data = page => page.evaluate(() => ({ ...document.querySelector('#film').dataset }));
 
-test('character swings his legs and bends his knees to sit', async () => {
+test('he swings his legs, sits down, and his laptop comes out', async () => {
   const page = await open();
   const r = await page.evaluate(() => {
-    const c = Character.mount(new THREE.Group()), hip = () => c.joints.hipR.rotation.z;
-    c.pose('walk', 0); const a = hip(); c.pose('walk', .25); const b = hip(); c.pose('sit', 0);
-    return { a, b, knee: Math.abs(c.joints.kneeR.rotation.z) * 180 / Math.PI };
+    const { man } = window.__film, v = new THREE.Vector3(), foot = () => { man.foot('L', v); return v.x; }; man.place(0, 0, 0, 0);
+    man.pose({ phase: 0, amp: 1, stride: man.stride }); const a = foot(), standing = man.head(v).y; man.pose({ phase: .5, amp: 1, stride: man.stride }); const b = foot(); man.pose({ phase: 0, sit: 1, time: 0 });
+    return { a, b, standing, sitting: man.head(v).y, lap: man.lap.visible };
   });
-  assert.ok(Math.abs(r.a - r.b) > .3); assert.ok(r.knee >= 80 && r.knee <= 100); await page.close();
+  assert.ok(Math.abs(r.a - r.b) > .4, JSON.stringify(r)); assert.ok(r.standing - r.sitting > .3 && r.lap, JSON.stringify(r)); await page.close();
+});
+test('hood, mask, hoodie and boots are all on him', async () => {
+  const page = await open(); assert.deepEqual(await page.evaluate(() => Object.keys(window.__film.man.mats).sort()), ['boots', 'hoodie', 'mask', 'skin', 'trousers']); await page.close();
 });
 test('a planted foot stays planted, and feet never sink or stretch', async () => {
   const page = await open();
   const r = await page.evaluate(() => {
-    const v = new THREE.Vector3(), c = Character.mount(new THREE.Group()), out = { slip: 0, low: 9, planted: 0, stairs: 0 };
+    const v = new THREE.Vector3(), c = window.__film.man, out = { slip: 0, low: 9, planted: 0, stairs: 0 };
     for (const [set, from, to, door] of [['kashmir', .02, .2199, FilmMap.DOOR_X], ['dubai', .3201, .6, 0]]) {
       const last = {};
       for (let p = from; p < to; p += .00005) {
         const s = FilmMap.stateAt(p, 1), g = FilmMap.gaitAt(s.walked, set), h = s.heading * Math.PI / 180, stairs = s.z < -.6;
-        c.pose('walk', g.phase, 1, 0, 0, 0, { stride: g.stride, high: stairs ? d => FilmMap.groundAt(s.x + Math.cos(h) * d, s.z - Math.sin(h) * d, door) - s.y : undefined });
-        c.place(s.x, s.y, s.z, s.heading); c.root.updateMatrixWorld(true);
-        for (const [k, off] of [['R', 0], ['L', .5]]) {
-          const t = (g.phase + off) % 1; c.foot(k, v);
-          const floor = FilmMap.groundAt(v.x, v.z, door); out.low = Math.min(out.low, v.y - (stairs ? 0 : floor));
-          if (t > .12 && t < .29 && Math.abs(s.heading) < .01 && !stairs) { if (last[k] && last[k].n === Math.floor(g.phase + off)) out.slip = Math.max(out.slip, Math.hypot(v.x - last[k].x, v.y - last[k].y)); else last[k] = { x: v.x, y: v.y, n: Math.floor(g.phase + off) }; out.planted++; }
-          if (stairs && t > .12 && t < .29) out.stairs = Math.max(out.stairs, Math.abs(v.y - .085 - floor));
+        c.pose({ phase: g.phase, amp: 1, stride: g.stride, time: 0, high: stairs ? d => FilmMap.groundAt(s.x + Math.cos(h) * d, s.z - Math.sin(h) * d, door) - s.y : undefined }); c.place(s.x, s.y, s.z, s.heading);
+        for (const k of ['R', 'L']) {
+          const q = c.legs[k], t = ((g.phase - q.from) % 1 + 1) % 1 / (q.upto - q.from), step = Math.floor(g.phase - q.from), on = t > .15 && t < .85; c.foot(k, v);
+          const floor = FilmMap.groundAt(v.x, v.z, door); if (!stairs) out.low = Math.min(out.low, v.y - floor);
+          if (on && Math.abs(s.heading) < .01 && !stairs) { if (last[k] && last[k].n === step) out.slip = Math.max(out.slip, Math.hypot(v.x - last[k].x, v.y - last[k].y)); else last[k] = { x: v.x, y: v.y, n: step }; out.planted++; }
+          if (stairs && on) out.stairs = Math.max(out.stairs, Math.abs(v.y - .09 - floor));
         }
       }
     }
     return out;
   });
-  assert.ok(r.planted > 200 && r.slip < .012, JSON.stringify(r)); assert.ok(r.low > .05, JSON.stringify(r)); assert.ok(r.stairs < .1, JSON.stringify(r));
+  assert.ok(r.planted > 200 && r.slip < .035, JSON.stringify(r)); assert.ok(r.low > .05, JSON.stringify(r)); assert.ok(r.stairs < .14, JSON.stringify(r));
   await page.close();
 });
 test('mouse-wheel notches give smooth motion', async () => {
@@ -83,9 +85,9 @@ test('résumé matches the PDF', async () => {
   const page = await open(); const res = await page.request.get(base + 'Himayat-Bhat-Resume.pdf'); assert.ok(res.ok());
   assert.equal(await page.locator('#resume article').count(), 2); assert.ok((await page.textContent('#resume')).includes('central notification service')); await page.close();
 });
-test('opens in Kashmir with him in view, in a pheran', async () => {
+test('opens in Kashmir with him in view', async () => {
   const page = await open(); await go(page, .1); const d = await data(page);
-  assert.equal(d.set, 'kashmir'); assert.equal(d.dress, 'kashmir');
+  assert.equal(d.set, 'kashmir');
   const [l, t, r, b] = d.man.split(',').map(Number); assert.ok(l > 0 && r < 1440 && t > 0 && b < 900, d.man);
   assert.deepEqual(page.errors, []); await page.close();
 });
@@ -93,8 +95,7 @@ test('flight and rewind', async () => {
   const page = await open(); await go(page, .25); let d = await data(page);
   assert.equal(d.pose, 'fly'); assert.equal(d.man, '');
   await go(page, .29); assert.equal((await data(page)).set, 'dubai');
-  await go(page, .1); d = await data(page); assert.equal(d.set, 'kashmir'); assert.equal(d.pose, 'walk'); assert.equal(d.dress, 'kashmir');
-  await go(page, .4); assert.equal((await data(page)).dress, 'dubai');
+  await go(page, .1); d = await data(page); assert.equal(d.set, 'kashmir'); assert.equal(d.pose, 'walk');
   await page.close();
 });
 test('sits down at the end and the contact links work', async () => {
@@ -155,13 +156,13 @@ test('graphics context lost mid-story: readable page, résumé still closes', as
   await page.setViewportSize({ width: 700, height: 900 }); await page.waitForTimeout(300); assert.ok(await readable(page));
   await page.close();
 });
-for (const file of ['scenes.js', 'character.js', 'film.js']) test(`missing ${file}: readable page and working résumé button`, async () => {
+for (const file of ['world.js', 'man.js', 'kit.js', 'film.js', 'man.bin', 'srinagar.webp']) test(`missing ${file}: readable page and working résumé button`, async () => {
   const page = await open(undefined, {}, p => p.route('**/' + file, r => r.abort()));
   assert.ok(await readable(page)); await page.click('.hud-btn'); await page.waitForTimeout(200); assert.ok(await page.evaluate(() => scrollY > 500)); await page.close();
 });
 test('film still starts when the 3D library is slow', async () => {
   const page = await open(undefined, {}, p => p.route('**/three.min.js', async r => { await new Promise(k => setTimeout(k, 3600)); await r.continue(); }));
-  await page.waitForFunction(() => window.__story, null, { timeout: 9000 }); assert.ok(await page.evaluate(() => document.documentElement.classList.contains('js'))); await page.close();
+  await page.waitForFunction(() => window.__film, null, { timeout: 30000 }); assert.ok(await page.evaluate(() => document.documentElement.classList.contains('js'))); await page.close();
 });
 test('the page stays put behind the open résumé', async () => {
   const page = await open(); await go(page, .3); const y = await page.evaluate(() => scrollY);

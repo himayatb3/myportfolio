@@ -79,7 +79,7 @@
     Between rows the camera glides along a smooth curve.
   */
   const SHOTS = [
-    [0.000, 0, -9, 9.5, 27, 9, 4.5, -22, 40],         // over Dal Lake
+    [0.000, 0, -10, 4.6, 25, 7, 7.4, -22, 44],        // the lake and the mountains, him small on the shore
     [0.036, 0, -6.4, 3.2, 9, 2.6, 1.6, -3, 38],       // swoops down behind him
     [0.052, 0, -5.4, 2.1, 3.6, 2.6, 1.6, -1, 38],
     [0.070, 0, -5.3, 2, .8, 3, 1.36, -.4, 40],     // straight behind him, through the university gate
@@ -116,7 +116,7 @@
     [0.874, 0, .6, 2, 6, .1, 1.1, -.8, 38],           // comes round behind the bench as he sits
     [0.904, 0, 3.1, 1.5, 3.3, -.3, 1.1, -1.2, 40],    // close over his shoulder
     [0.938, 0, 2.3, 2, 5.6, -.3, 1.4, -5, 42],        // the skyline across the creek
-    [1.000, 0, 1.2, 3.1, 9.2, .2, 2.1, -14, 42]         // pulls back
+    [1.000, 0, 1.5, 2.9, 9.6, .7, 2.0, -14, 42]         // pulls back: him, his car, the city
   ];
 
   // Smooth curve through the rows. It never overshoots a row.
