@@ -47,6 +47,42 @@ test('character swings his legs and bends his knees to sit', async () => {
   });
   assert.ok(Math.abs(r.a - r.b) > .3); assert.ok(r.knee >= 80 && r.knee <= 100); await page.close();
 });
+test('a planted foot stays planted, and feet never sink or stretch', async () => {
+  const page = await open();
+  const r = await page.evaluate(() => {
+    const v = new THREE.Vector3(), c = Character.mount(new THREE.Group()), out = { slip: 0, low: 9, planted: 0, stairs: 0 };
+    for (const [set, from, to, door] of [['kashmir', .02, .2199, FilmMap.DOOR_X], ['dubai', .3201, .6, 0]]) {
+      const last = {};
+      for (let p = from; p < to; p += .00005) {
+        const s = FilmMap.stateAt(p, 1), g = FilmMap.gaitAt(s.walked, set), h = s.heading * Math.PI / 180, stairs = s.z < -.6;
+        c.pose('walk', g.phase, 1, 0, 0, 0, { stride: g.stride, high: stairs ? d => FilmMap.groundAt(s.x + Math.cos(h) * d, s.z - Math.sin(h) * d, door) - s.y : undefined });
+        c.place(s.x, s.y, s.z, s.heading); c.root.updateMatrixWorld(true);
+        for (const [k, off] of [['R', 0], ['L', .5]]) {
+          const t = (g.phase + off) % 1; c.foot(k, v);
+          const floor = FilmMap.groundAt(v.x, v.z, door); out.low = Math.min(out.low, v.y - (stairs ? 0 : floor));
+          if (t > .12 && t < .29 && Math.abs(s.heading) < .01 && !stairs) { if (last[k] && last[k].n === Math.floor(g.phase + off)) out.slip = Math.max(out.slip, Math.hypot(v.x - last[k].x, v.y - last[k].y)); else last[k] = { x: v.x, y: v.y, n: Math.floor(g.phase + off) }; out.planted++; }
+          if (stairs && t > .12 && t < .29) out.stairs = Math.max(out.stairs, Math.abs(v.y - .085 - floor));
+        }
+      }
+    }
+    return out;
+  });
+  assert.ok(r.planted > 200 && r.slip < .012, JSON.stringify(r)); assert.ok(r.low > .05, JSON.stringify(r)); assert.ok(r.stairs < .1, JSON.stringify(r));
+  await page.close();
+});
+test('mouse-wheel notches give smooth motion', async () => {
+  const page = await open(); await go(page, .1);
+  const jumps = await page.evaluate(async () => {
+    const ps = []; let on = true; const rec = () => { ps.push([performance.now(), +document.querySelector('#film').dataset.p]); if (on) requestAnimationFrame(rec); }; rec();
+    for (let i = 0; i < 6; i++) { scrollBy({ top: 120, behavior: 'instant' }); await new Promise(r => setTimeout(r, 130)); } await new Promise(r => setTimeout(r, 900)); on = false;
+    let back = 0; for (let i = 1; i < ps.length; i++) back = Math.max(back, ps[i - 1][1] - ps[i][1]); return { back, moved: ps.at(-1)[1] - ps[0][1], biggest: Math.max(...ps.slice(1).map((q, i) => q[1] - ps[i][1])) };
+  });
+  assert.ok(jumps.moved > .015 && jumps.back <= .0001 && jumps.biggest < jumps.moved * .3, JSON.stringify(jumps)); await page.close();
+});
+test('résumé matches the PDF', async () => {
+  const page = await open(); const res = await page.request.get(base + 'Himayat-Bhat-Resume.pdf'); assert.ok(res.ok());
+  assert.equal(await page.locator('#resume article').count(), 2); assert.ok((await page.textContent('#resume')).includes('central notification service')); await page.close();
+});
 test('opens in Kashmir with him in view, in a pheran', async () => {
   const page = await open(); await go(page, .1); const d = await data(page);
   assert.equal(d.set, 'kashmir'); assert.equal(d.dress, 'kashmir');

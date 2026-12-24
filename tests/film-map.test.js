@@ -39,3 +39,24 @@ test('the camera keeps moving, never jumps, and never touches him', () => {
   }
   assert.ok(turning > 850);
 });
+
+test('while he walks, the camera is behind him, not in front', () => {
+  for (let p = .03; p < .86; p += .002) {
+    if (p > .2 && p < .345) continue;                 // boarding, flying, stepping down
+    const s = M.shotAt(p); assert.ok(s.pos[0] < -1.5, `in front of him at ${p.toFixed(3)}: ${s.pos}`);
+  }
+  for (let p = .88; p <= 1; p += .004) assert.ok(M.shotAt(p).pos[2] > 2, 'he faces the creek, so behind is towards the viewer');
+});
+test('the camera has no jolts', () => {
+  const at = p => M.shotAt(p).pos; let worst = 0;
+  for (let p = .002; p < .998; p += .0005) { const a = at(p - .0005), b = at(p), c = at(p + .0005); worst = Math.max(worst, Math.hypot(...b.map((v, i) => a[i] - 2 * v + c[i]))); }
+  assert.ok(worst < .16, 'change of speed in one step: ' + worst);
+});
+test('he turns towards the aircraft on a curve, without a sideways jump', () => {
+  let a = stateAt(.001, 1);
+  for (let p = .0011; p < .86; p += .0001) {
+    const b = stateAt(p, 1); if (b.pose !== 'walk' || a.pose !== 'walk') { a = b; continue; }
+    const dx = b.x - a.x, dz = b.z - a.z, h = (a.heading + b.heading) / 2 * Math.PI / 180, side = Math.abs(dx * Math.sin(h) + dz * Math.cos(h));
+    assert.ok(side < 1e-4, `slides sideways ${side} at ${p}`); a = b;
+  }
+});

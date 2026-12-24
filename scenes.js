@@ -59,7 +59,8 @@
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.receiveShadow = !o.glow;
     const g = cv.getContext('2d');
     // t(text, x, y, size, colour, font, align): all in metres from the top left
-    const t = (s, x, y, size, c, f, a) => { g.font = (f || SIGN).replace('{}', size * k); g.fillStyle = c; g.textAlign = a || 'left'; g.textBaseline = 'alphabetic'; g.fillText(s, x * k, y * k); };
+    // Text that would run off the sign is set a little smaller.
+    const t = (s, x, y, size, c, f, a) => { g.font = (f || SIGN).replace('{}', size * k); const room = (a === 'center' ? w - .16 : a === 'right' ? x : w - x - .07) * k, wide = g.measureText(s).width; if (wide > room) g.font = (f || SIGN).replace('{}', size * k * room / wide); g.fillStyle = c; g.textAlign = a || 'left'; g.textBaseline = 'alphabetic'; g.fillText(s, x * k, y * k); };
     m.redraw = () => { g.clearRect(0, 0, cv.width, cv.height); draw({ g, k, t, w, h, fill: (c, x, y, ww, hh) => { g.fillStyle = c; g.fillRect(x * k, y * k, ww * k, hh * k); }, stroke: (c, lw, pts, close) => { g.strokeStyle = c; g.lineWidth = lw * k; g.lineCap = g.lineJoin = 'round'; g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0] * k, p[1] * k)); if (close) g.closePath(); g.stroke(); } }); tex.needsUpdate = true; };
     m.redraw(); labels.push(m); return m;
   }
@@ -146,6 +147,21 @@
     b.add(new THREE.SphereGeometry(.13, 10, 8), '#a96f4a', -2.55, 1.2, 0); b.add(new THREE.ConeGeometry(.3, .85, 8), '#34424f', -2.55, .72, 0); b.rod([-2.3, 1.1, .1], [-2.9, -.2, .75], .025, '#6b4a33');
     return b.mesh(paint(), false);
   }
+  // Birds: two wings each, circling. Returns a function that moves them.
+  function birds(set, n, color, cx, cy, cz, size) {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, .16, 0, 0, -.2, 1, 0, -.12, 0, 0, .3, 0, 0, -.35, .07, .02, 0], 3)); g.computeVertexNormals();
+    const mat = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }), r = rng(n * 31), all = [];
+    for (let i = 0; i < n; i++) {
+      const b = new THREE.Group(), l = new THREE.Mesh(g, mat), k = new THREE.Mesh(g, mat); k.scale.x = -1; b.add(l, k); b.scale.setScalar(size * (.8 + r() * .5)); set.add(b);
+      all.push({ b, l, k, R: 9 + r() * 16, h: r() * 7, a: r() * TAU, v: .1 + r() * .07, f: 5 + r() * 2.5, dx: r() * 14 });
+    }
+    return t => all.forEach(o => {
+      const a = o.a + t * o.v, glide = Math.sin(t * .5 + o.a * 3) > .25 ? .25 : 1, w = Math.sin(t * o.f + o.a) * .6 * glide + .12;
+      o.b.position.set(cx + o.dx + Math.cos(a) * o.R * 1.7, cy + o.h + Math.sin(t * .4 + o.a) * .8, cz + Math.sin(a) * o.R); o.b.rotation.y = -a; o.b.rotation.z = .25;
+      o.l.rotation.z = w; o.k.rotation.z = -w;
+    });
+  }
+
   function kashmir(scene, fog) {
     const set = new THREE.Group(); scene.add(set);
     const far = new Bag(), near = new Bag(), r = rng(41);
@@ -179,7 +195,7 @@
     for (let i = 0; i < 26; i++) poplar(near, r, -8 - i * 2.1 - r(), -8.6 - r() * 1.4, 6.5 + r() * 3.5);
     for (let i = 0; i < 9; i++) poplar(near, r, -13 - i * 2.7, 3.6 + r() * 1.6, 6 + r() * 3);
     for (let i = 0; i < 14; i++) poplar(near, r, 34 + i * 6 + r() * 2, 9 + r() * 9, 6 + r() * 3);
-    chinar(near, 3, -3.4, -5.2, 1.05); chinar(near, 8, 1.8, -6.6, .9); chinar(near, 21, -13, -5, 1.2); chinar(near, 34, -9.5, 5.6, 1); chinar(near, 55, 31, 6.5, 1.1);
+    chinar(near, 3, -3.4, -5.2, 1.05); chinar(near, 8, 1.8, -6.6, .9); chinar(near, 21, -13, -5, 1.2); chinar(near, 34, -21, 7.5, 1.1); chinar(near, 55, 31, 6.5, 1.1);
     house(near, -21, -5.6, 5, 4, 4.4, '#bb845b', '#6c4038'); house(near, -28, -6.2, 4, 3.6, 3.8, '#d3b48a', '#7c4a3c'); house(near, -36, 5.8, 5, 4, 4.4, '#c79a6b', '#6c4038');
 
     // University gate across the path
@@ -223,7 +239,13 @@
     const grassy = (x, z) => Math.abs(z) > 1.25 && !(x > 4.5 && z < -2.8) && !(x > 21.5 && x < 26.5 && z < 0);
     scatter(petal, 1500, ['#8a63b8', '#a07fcb', '#7a55a8', '#b79ade'], (x, z) => grassy(x, z) && noise(x * .35, z * .5) > .5);
     scatter(blade, 3200, ['#5f8a3e', '#7ea24f', '#4f7a38', '#93b45c'], grassy);
-    set.userData = { lake, move: t => { shik.forEach(k => { const x = k.x + Math.sin(t * .05 * k.v + k.x) * 5 + k.v * t * .12 % 30, y = Math.sin(t * .9 + k.x) * .03; k.s.position.x = k.m.position.x = x; k.s.position.y = -.4 + y; k.m.position.y = -.4 - y; k.s.rotation.x = k.m.rotation.x = Math.sin(t * .7 + k.x) * .03; }); } };
+    // Chinar leaves drifting down
+    const fall = new THREE.InstancedMesh(new THREE.CircleGeometry(.05, 5), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), 90), lo = new THREE.Object3D(), lc = new THREE.Color(), drop = [];
+    for (let i = 0; i < 90; i++) { drop.push([-17 + r() * 24, r(), i % 4 ? -8.5 + r() * 6.5 : 3.6 + r() * 3, .06 + r() * .05, r() * 6]); fall.setColorAt(i, lc.set(['#c04a2b', '#d4683a', '#e08a3f', '#a83a26'][i % 4])); }
+    fall.frustumCulled = false; set.add(fall);
+    const leaves = t => { drop.forEach((d, i) => { const k = (d[1] + t * d[3]) % 1; lo.position.set(d[0] + Math.sin(t * .9 + d[4]) * .5 + k * 1.6, 4.6 * (1 - k) + .04, d[2] + Math.cos(t * .7 + d[4]) * .35); lo.rotation.set(t * 1.3 + d[4], t * .9, d[4]); lo.scale.setScalar(Math.min(1, (1 - k) * 9, k * 9)); lo.updateMatrix(); fall.setMatrixAt(i, lo.matrix); }); fall.instanceMatrix.needsUpdate = true; };
+    const flock = birds(set, 11, '#33424c', -4, 11, -34, .62);
+    set.userData = { lake, move: t => { leaves(t); flock(t); shik.forEach(k => { const x = k.x + Math.sin(t * .05 * k.v + k.x) * 5 + k.v * t * .12 % 30, y = Math.sin(t * .9 + k.x) * .03; k.s.position.x = k.m.position.x = x; k.s.position.y = -.4 + y; k.m.position.y = -.4 - y; k.s.rotation.x = k.m.rotation.x = Math.sin(t * .7 + k.x) * .03; }); } };
     return set;
   }
 
@@ -231,6 +253,7 @@
   function steps(b, x) {                                  // climbs away from the path, towards the aircraft door
     const n = 8; for (let i = 0; i < n; i++) b.box(x, (i + .5) * M.FLOOR / n, -1.75 - i * .42, 1.15, M.FLOOR / n, .46, i % 2 ? '#e4eae7' : '#cbd5d5');
     [-.6, .6].forEach(k => { b.rod([x + k, .25, -1.6], [x + k, M.FLOOR + .1, -4.7], .06, '#8b979b'); b.rod([x + k, 1.05, -1.6], [x + k, M.FLOOR + 1, -4.7], .035, '#b8442c'); for (let i = 0; i < 5; i++) b.rod([x + k, .2 + i * .42, -1.65 - i * .75], [x + k, 1.05 + i * .42, -1.65 - i * .75], .025, '#b8442c'); });
+    b.box(x, M.FLOOR - .06, -5.35, 1.15, .12, 1, '#cbd5d5');
     b.box(x, .12, -3.3, .9, .12, 2.6, '#56636d');
   }
   // Twin-propeller aircraft. Origin: on the ground below the middle of the door, x forward.
@@ -268,9 +291,9 @@
       dark.add(s, '#24404f');
     }));
     g.add(dark.mesh(paint({ side: THREE.DoubleSide })));
-    const frame = onSkin(new THREE.ExtrudeGeometry(round(1.12, 2.02), { depth: .02, bevelEnabled: false }), 0, 2.78, 1, 0), hole = onSkin(new THREE.ExtrudeGeometry(round(.94, 1.84), { depth: .01, bevelEnabled: false }), 0, 2.78, 1, .02);
+    const frame = onSkin(new THREE.ExtrudeGeometry(round(1.12, 2.02), { depth: .02, bevelEnabled: false }), 0, 2.78, 1, 0), hole = onSkin(new THREE.ExtrudeGeometry(round(.94, 1.84), { depth: .01, bevelEnabled: false }), 0, 2.78, 1, .05);
     const fb = new Bag().add(frame, '#cdbf9f'); g.add(fb.mesh(paint()));
-    const open = new Bag().add(hole, '#16242d').mesh(new THREE.MeshBasicMaterial({ vertexColors: true })); g.add(open);
+    const open = new Bag().add(hole, '#16242d').mesh(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); g.add(open);
     // Propellers
     const props = [-1, 1].map(k => {
       const p = new THREE.Group(); p.position.set(-2.62, 4.1, k * 4); g.add(p);
@@ -362,7 +385,7 @@
     [[P0, 3.2, P0, 30], [P1, 3.2, P1, 30]].forEach(q => { for (let z = q[1]; z < 30; z += 2.6) near.rod([q[0], -.1, z], [q[0], 1, z], .04, '#e08a2e'); near.rod([q[0], .95, q[1]], [q[0], .95, 30], .035, '#e08a2e'); near.rod([q[0], .5, q[1]], [q[0], .5, 30], .03, '#fff8ea'); });
     // Labels on the pit wall slide along with him, so they are in view on a phone too
     const strata = new THREE.Group(); set.add(strata);
-    [['Interface', 'Angular, TypeScript, RxJS,', 'PrimeNG, AG Grid'], ['Services', 'C#, ASP.NET Core, EF Core,', 'Dapper, SignalR, JWT'], ['Data', 'SQL Server, T-SQL, TVPs,', 'MySQL, PostgreSQL'], ['Learning now', 'AWS, CI/CD, Kafka, RAG', '']].forEach((s, i) => {
+    [['Interface', 'Angular, TypeScript, RxJS,', 'PrimeNG, AG Grid'], ['Services', 'C#, ASP.NET Core, EF Core,', 'Dapper, SignalR, JWT'], ['Data', 'SQL Server, T-SQL, TVPs,', 'MySQL, PostgreSQL'], ['Learning now', 'AWS, GitHub Actions, CodePipeline', '']].forEach((s, i) => {
       const m = label(4.6, 1.12, d => { d.t(s[0], 0, .3, .27, '#ffd98f'); d.t(s[1], 0, .65, .38, '#fff8ea'); d.t(s[2], 0, 1.0, .38, '#fff8ea'); }, { clear: true, glow: true });
       at(m, 0, -.35 - (i + .5) * 1.18, 2.72 + i * .16); strata.add(m);
     });
@@ -440,8 +463,8 @@
 
     /* The bench by the creek */
     const B = M.BENCH_X;
-    [-.95, .95].forEach(k => { near.box(B + k, .22, .33, .07, .44, .5, '#34424f'); near.rod([B + k, .4, .56], [B + k, .95, .68], .035, '#34424f'); });
-    for (let i = 0; i < 4; i++) near.box(B, .455, .12 + i * .135, 2.3, .045, .115, '#b87a48'); for (let i = 0; i < 3; i++) near.box(B, .62 + i * .14, .61 + i * .032, 2.3, .115, .04, '#b87a48');
+    [-.95, .95].forEach(k => { near.box(B + k, .22, .33, .07, .44, .5, '#34424f'); near.box(B + k, .425, .33, .09, .03, .56, '#34424f'); });
+    for (let i = 0; i < 4; i++) near.box(B, .455, .12 + i * .135, 2.3, .045, .115, '#b87a48');
     near.tube(B + .62, .48, .3, .05, .062, .12, '#fff8ea', { n: 16 }); near.add(new THREE.TorusGeometry(.035, .011, 6, 12), '#fff8ea', B + .69, .545, .3);
     const lamp = [[B - 2.5, -1.5], [B - 6.5, -7.6], [B + 12, -7.6], [48, -7.6], [28, -7.6], [B + 21, -1.5]];
     lamp.forEach(([x, z]) => { near.tube(x, 0, z, .09, .05, 3.5, '#34424f', { n: 8 }); near.tube(x, 0, z, .17, .13, .3, '#34424f', { n: 10 }); near.add(new THREE.ConeGeometry(.42, .3, 14, 1, true), '#34424f', x, 3.72, z); });
@@ -449,7 +472,8 @@
     const bulbs = new Bag(); lamp.forEach(([x, z]) => bulbs.add(new THREE.SphereGeometry(.15, 12, 10), '#ffe9b8', x, 3.58, z)); set.add(bulbs.mesh(glow));
     const steam = [0, 1, 2].map(() => { const s = new THREE.Mesh(new THREE.SphereGeometry(.03, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff8ea', transparent: true, opacity: 0, depthWrite: false })); set.add(s); return s; });
 
-    set.userData = { creek, glow, strata, answers, lampAt: new THREE.Vector3(B - 2.5, 3.4, -1.5), P0, P1, move: t => {
+    const gulls = birds(set, 9, '#fdf8ec', 30, 9, -26, .55), gulls2 = birds(set, 6, '#fdf8ec', 74, 8, -24, .5);
+    set.userData = { creek, glow, strata, answers, lampAt: new THREE.Vector3(B - 2.5, 3.4, -1.5), P0, P1, move: t => { gulls(t); gulls2(t);
       abras.forEach(k => { const x = k.x + k.v * ((t * .7) % 60) + Math.sin(t * .1) * 2, y = Math.sin(t + k.x) * .035; k.s.position.x = k.m.position.x = x; k.s.position.y = -1 + y; k.m.position.y = -1 - y; });
       steam.forEach((s, i) => { const k = (t * .35 + i / 3) % 1; s.position.set(B + .62 + Math.sin(k * 5 + i) * .03, .62 + k * .32, .3); s.scale.setScalar(.35 + k * .6); s.material.opacity = Math.sin(k * Math.PI) * .22; });
     } };

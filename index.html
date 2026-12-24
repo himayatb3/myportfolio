@@ -113,7 +113,7 @@
 
     <section class="scene s-name" data-title="Himayat" data-len="6">
       <h2 class="place name">Mohammad Himayat Ullah Bhat</h2>
-      <p class="body">Full Stack Developer, Dubai</p>
+      <p class="body">Full Stack .NET Developer, Dubai</p>
     </section>
 
     <section class="scene s-end" id="contact" data-title="Contact" data-len="8">
@@ -132,70 +132,79 @@
   </div>
 </main>
 
-<!-- Full résumé: always one click away, also the reading path for screen readers -->
+<!-- Full résumé: always one click away, also the reading path for screen readers. resume.pdf holds the same text. -->
 <dialog class="resume" id="resume" aria-labelledby="resume-title">
   <div class="resume-inner">
     <div class="resume-head">
       <div>
-        <p class="kicker">Résumé</p>
         <h2 id="resume-title">Mohammad Himayat Ullah Bhat</h2>
-        <p>Full Stack Developer · Dubai, UAE · <a href="mailto:himayatb3@gmail.com">himayatb3@gmail.com</a> · <a href="tel:+971561452089">+971 56 145 2089</a> · <a href="https://ae.linkedin.com/in/mohammad-himayat-ullah-bhat-910b18229" target="_blank" rel="noopener noreferrer">LinkedIn</a></p>
+        <p class="role">Full Stack .NET Developer. ASP.NET Core, Angular, SQL Server.</p>
+        <ul class="links">
+          <li>Dubai, UAE</li>
+          <li><a href="mailto:himayatb3@gmail.com">himayatb3@gmail.com</a></li>
+          <li><a href="tel:+971561452089">+971 56 145 2089</a></li>
+          <li><a href="https://ae.linkedin.com/in/mohammad-himayat-ullah-bhat-910b18229" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+          <li><a href="https://github.com/himayatb3" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        </ul>
+        <a class="btn pdf" href="Himayat-Bhat-Resume.pdf" download>Download as PDF</a>
       </div>
       <button class="close" type="button" data-close-resume aria-label="Close résumé">✕</button>
     </div>
 
     <section>
+      <h3>Summary</h3>
+      <p>Full Stack Developer with 2+ years of production experience building internal enterprise systems and complex workflows, with a background in management that informs how workflows are approached. Works at NAFFCO FZCO, a fire and life-safety company with 20,000+ employees, on the NAFFCO eConnect platform: eConnect API (ASP.NET Core) and eConnect UI (Angular). Recent work centres on safety-critical HSE workflows.</p>
+    </section>
+
+    <section>
+      <h3>Impact at a glance</h3>
+      <ul>
+        <li>88+ production APIs in first 11 months</li>
+        <li>8+ business modules</li>
+        <li>Incident module live since July 2026</li>
+        <li>~350 ms incident creation with 4 to 7 files</li>
+      </ul>
+    </section>
+
+    <section>
       <h3>Experience</h3>
       <article>
-        <header><h4>NAFFCO FZCO · Software Developer</h4><span>Sep 2025 — Present · Dubai, UAE</span></header>
+        <header><h4>Software Developer, NAFFCO FZCO</h4><span>Sep 2025 – Present, Dubai, UAE</span></header>
         <ul>
-          <li>Delivered 88+ APIs and enterprise workflows spanning HSE, EMS, HR self-service, notifications, and delivery.</li>
-          <li>Owned Incident and Observation Management through multi-level approvals, corrective actions, escalation, signatures, and reporting. The Incident module went live in July 2026.</li>
+          <li>Developing the NAFFCO eConnect platform across eConnect API and eConnect UI; delivered 88+ APIs and enterprise workflows across HSE, EMS, HR self-service, notifications, and delivery.</li>
+          <li>Owned Incident and Observation Management: multi-level approvals, corrective actions, escalation, e-signatures, and reporting. The Incident module went live in July 2026.</li>
           <li>Built ESL, DCD, Shop Drawing Requests, Shop Drawing Attendance, Chemical Logs, and Item Delivery workflows.</li>
-          <li>Designed and tuned SQL Server data access and supported production issues across backend and frontend layers.</li>
-          <li>Now reworking the HSE system onto a new, scalable low-level design, module by module, writing the design documentation and use cases before implementation.</li>
-          <li>Reworking the Incident module to support multiple victims and witnesses per report, each with their own attachments.</li>
-          <li>Designing the Near-Miss reporting module: open reporting for any eConnect user or HSE Safety Officer, routing to the Assistant Manager for the location’s category, and Safety Officer assignment.</li>
+          <li>Integrated ERP delivery-note lookup with driver assignment, status tracking, e-signatures, and enforced proof-of-delivery attachments.</li>
+          <li>Built a central notification service with user targeting, Firebase push, per-application unread counts, and mobile and web deep links.</li>
+          <li>Designed and tuned SQL Server data access (stored procedures, indexing, execution plans, server-side pagination) and supported production issues across backend and frontend.</li>
+          <li>Currently rebuilding the HSE system on a new low-level design, module by module, with design documents and use cases written before code: reworking Incident to support multiple victims and witnesses per report, each with their own attachments, and designing the Near-Miss module (open reporting, routing to an Assistant Manager by location category, Safety Officer assignment).</li>
         </ul>
       </article>
       <article>
-        <header><h4>Logic Hub Software Solutions · Software Developer</h4><span>Apr 2024 — Jun 2025 · Srinagar, India</span></header>
+        <header><h4>Software Developer, Logic Hub Software Solutions</h4><span>Apr 2024 – Jun 2025, Srinagar, India</span></header>
         <ul>
-          <li>Built Tour &amp; Travel and Online Services booking systems from initial requirements to complete application flows.</li>
-          <li>Implemented Controller–Service–Repository backends with ASP.NET Core and EF Core.</li>
+          <li>Built Tour &amp; Travel and Online Services booking systems from requirements through to complete application flows.</li>
+          <li>Implemented Controller-Service-Repository backends with ASP.NET Core and EF Core.</li>
           <li>Created responsive Angular interfaces, route guards, lazy loading, database schemas, and authentication flows.</li>
         </ul>
       </article>
     </section>
 
     <section>
-      <h3>Selected work</h3>
+      <h3>Technical skills</h3>
       <dl class="work">
-        <div><dt>eConnect HSE</dt><dd>Observations and incidents in structured workflows: staged verification and approvals, role-based visibility, rejection paths, escalation, signatures, attachments, QuestPDF reports, investigation, witness and injured-person records, corrective actions.</dd></div>
-        <div><dt>HSE re-architecture</dt><dd>In progress: a documentation-first rebuild on a new low-level design. Incident v2 (multiple victims and witnesses with attachments) first, with Near-Miss reporting designed alongside.</dd></div>
-        <div><dt>Engineering requests</dt><dd>ESL, DCD, Shop Drawing Requests and attendance: reference-number generation, transactional writes with TVPs, engineer assignment, document handling, permission-aware lists.</dd></div>
-        <div><dt>Delivery operations</dt><dd>ERP-linked delivery-note lookup, driver assignment, status, e-signatures and enforced proof-of-delivery attachments, with status, driver and date filters.</dd></div>
-        <div><dt>Notification service</dt><dd>Central service with user targeting, Firebase push, per-application unread counts, read state, pagination and mobile/web deep links.</dd></div>
-        <div><dt>AIGorizm monitoring</dt><dd>Real-time fire-alarm and sensor-data ingestion, alarm classification and SignalR updates.</dd></div>
-        <div><dt>Booking platforms</dt><dd>Tour &amp; Travel and Online Services: discovery, scheduling, payment, confirmation and fulfilment with ASP.NET Core, Angular, MySQL and PostgreSQL.</dd></div>
-      </dl>
-    </section>
-
-    <section>
-      <h3>Skills</h3>
-      <dl class="work">
-        <div><dt>Backend &amp; APIs</dt><dd>C# · ASP.NET Core 8/9 · REST · EF Core · Dapper · ADO.NET · LINQ · Mapster · JWT · role-based access · Serilog · IMemoryCache · QuestPDF</dd></div>
-        <div><dt>Frontend</dt><dd>Angular · TypeScript · RxJS · HTML &amp; CSS · PrimeNG · AG Grid · ECharts · Leaflet · Bootstrap</dd></div>
-        <div><dt>Data &amp; performance</dt><dd>SQL Server · T-SQL · MySQL · PostgreSQL · stored procedures · transactions · CTEs · TVPs · indexing · execution plans · server-side pagination</dd></div>
-        <div><dt>Design &amp; documentation</dt><dd>Low-level design documents · use cases and edge cases · role and approval rules written before code</dd></div>
-        <div><dt>Integration &amp; delivery</dt><dd>SignalR · Firebase Cloud Messaging · Git · IIS · Postman · Swagger · ERP integration · Windows/Linux deployment</dd></div>
-        <div><dt>Growing</dt><dd>AWS (EC2, S3, Lambda) · GitHub Actions · CodePipeline · Kafka · RAG/Ollama · domain-driven design</dd></div>
+        <div><dt>Backend and APIs</dt><dd>C#, ASP.NET Core 8/9, REST, EF Core, Dapper, ADO.NET, LINQ, Mapster, JWT, role-based access, Serilog, IMemoryCache, QuestPDF</dd></div>
+        <div><dt>Frontend</dt><dd>Angular, TypeScript, RxJS, HTML/CSS, PrimeNG, AG Grid, ECharts, Leaflet, Bootstrap</dd></div>
+        <div><dt>Data and performance</dt><dd>SQL Server, T-SQL, MySQL, PostgreSQL, stored procedures, transactions, CTEs, TVPs, indexing, execution plans, server-side pagination</dd></div>
+        <div><dt>Design and documentation</dt><dd>Low-level design, use cases and edge cases, role and approval rules written before coding</dd></div>
+        <div><dt>Integration and delivery</dt><dd>SignalR, Firebase Cloud Messaging, Git, IIS, Postman, Swagger, ERP integration, Windows and Linux deployment</dd></div>
+        <div><dt>Learning</dt><dd>AWS (EC2, S3, Lambda), GitHub Actions, CodePipeline</dd></div>
       </dl>
     </section>
 
     <section class="two">
-      <div><h3>Education</h3><p>B.Voc — Management<br>Central University of Kashmir · 2022</p></div>
-      <div><h3>Languages</h3><p>English · Hindi · Urdu</p></div>
+      <div><h3>Education</h3><p>B.Voc in Management<br>Central University of Kashmir, 2022</p></div>
+      <div><h3>Languages</h3><p>English, Hindi, Urdu</p></div>
     </section>
   </div>
 </dialog>

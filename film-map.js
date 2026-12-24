@@ -15,10 +15,16 @@
   const LAND = 0.32;     // he steps out in Dubai
   const SIT = 0.86;      // he reaches the bench
   const START_X = -7, DOOR_X = 24, BENCH_X = 78;
-  const TO_DOOR = 5.2;   // from the path to the aircraft door
+  const TO_DOOR = 6;     // from the path to just inside the aircraft door
   const FLOOR = 1.72;    // height of the cabin floor
   const PLANE_Z = -6.5;
-  const KASHMIR = DOOR_X - START_X + TO_DOOR, DUBAI = BENCH_X + TO_DOOR;
+  const BEND = 1.1;      // he turns towards and away from the aircraft on a curve of this radius
+  const ARC = BEND * Math.PI / 2;
+  const KASHMIR = DOOR_X - START_X - BEND + ARC + TO_DOOR - BEND, DUBAI = TO_DOOR - BEND + ARC + BENCH_X - BEND;
+
+  // Steps of the boarding stairs: tread depth, height, and where the first one starts
+  const TREADS = 8, TREAD = .42, FIRST = -1.54, RISE = FLOOR / TREADS;
+  const groundAt = (x, z, door) => Math.abs(x - door) > .75 || z > FIRST ? 0 : RISE * Math.min(TREADS, Math.floor((FIRST - z) / TREAD) + 1);
 
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -32,17 +38,29 @@
     let walked, x, z, heading;                          // heading: 0 looks along the path, 90 looks away from the viewer
     if (p < LAND) {
       walked = KASHMIR * clamp(p / BOARD, 0, 1);
-      const d = walked - (DOOR_X - START_X);
-      x = Math.min(START_X + walked, DOOR_X); z = -Math.max(0, d);
-      heading = 90 * smooth((d + .5) / 1);
+      const a = clamp((walked - (DOOR_X - START_X - BEND)) / BEND, 0, Math.PI / 2);
+      x = Math.min(START_X + walked, DOOR_X - BEND) + BEND * Math.sin(a);
+      z = -BEND * (1 - Math.cos(a)) - Math.max(0, walked - (DOOR_X - START_X - BEND + ARC));
+      heading = a * 180 / Math.PI;
     } else {
       walked = DUBAI * clamp((p - LAND) / (SIT - LAND), 0, 1);
-      const d = walked - TO_DOOR;
-      x = Math.max(0, d); z = Math.min(0, d);
-      heading = -90 * (1 - smooth((d + .5) / 1)) + 90 * smooth((p - SIT) / .012);
+      const s = walked - (TO_DOOR - BEND), a = clamp(s / BEND, 0, Math.PI / 2);
+      z = Math.min(0, s) - BEND * (1 - Math.sin(a));
+      x = BEND * (1 - Math.cos(a)) + Math.max(0, s - ARC);
+      heading = a * 180 / Math.PI - 90 + 90 * smooth((p - SIT) / .016);
     }
-    const y = FLOOR * clamp((-z - 1.6) / 3.4, 0, 1);
+    const y = FLOOR * clamp((-z - 1.33) / 3.36, 0, 1);   // his body follows the slope; his feet find the steps
     return { set, pose, facing, x, y, z, walked, heading };
+  }
+
+  // Steps taken, counted in cycles, for a distance walked. On the stairs each step climbs one tread, so strides are short.
+  const STRIDE = 1.36, SHORT = TREAD * 2;
+  const strideAt = (walked, set) => { const s = set === 'kashmir' ? KASHMIR - walked : walked; return lerp(SHORT, STRIDE, smooth((s - 3.6) / 1.3)); };
+  const table = set => { const t = [0], n = Math.ceil((set === 'kashmir' ? KASHMIR : DUBAI) * 50); for (let i = 0; i < n; i++) t.push(t[i] + .02 / strideAt((i + .5) * .02, set)); return t; };
+  const counted = { kashmir: table('kashmir'), dubai: table('dubai') };
+  function gaitAt(walked, set) {
+    const t = counted[set], i = clamp(walked * 50, 0, t.length - 1.0001), k = Math.floor(i);
+    return { phase: lerp(t[k], t[k + 1], i - k), stride: strideAt(walked, set) };
   }
 
   // The aeroplane, measured at the foot of its door. pitch is in degrees, nose up positive.
@@ -62,44 +80,47 @@
   */
   const SHOTS = [
     [0.000, 0, -9, 9.5, 27, 9, 4.5, -22, 40],         // over Dal Lake
-    [0.035, 0, -4.5, 3.4, 11, 2.5, 1.7, -4, 38],      // swoops down to meet him
-    [0.070, 0, 2.6, 1.5, 5.4, .3, 1.25, -.6, 36],     // walks beside him, low
-    [0.105, 0, 6.2, 1.9, 2.6, -.2, 1.35, -.4, 36],    // looks back at his face, valley behind
-    [0.140, 0, 3.4, 2.4, 7.2, .9, 1.7, -1.5, 38],
-    [0.180, 0, -1.8, 1.7, 7.4, 1.6, 1.8, -2, 38],     // along the signposts
-    [0.208, 0, -6.5, 2.9, 8.2, 2.5, 2.2, -5, 42],     // the aeroplane comes into view
-    [0.226, 1, 15, 2.4, 17, -1, 2.8, 0, 42],
-    [0.240, 1, 25, 5, 13, -1, 3, 0, 40],              // ahead of the nose on take-off
-    [0.255, 1, 10, 7.5, 21, -4, 2.4, 0, 40],
-    [0.268, 1, -10, 5.2, 19, -4, 2.8, 0, 38],         // circles above the clouds
-    [0.284, 1, -30, 10, 12, 8, 0, -4, 42],            // behind the tail, Dubai ahead
-    [0.302, 1, -9, 4.4, 20, -1, 2.6, -2, 42],
-    [0.318, 1, 5.5, 1.5, 13, -1.5, 2.4, 0, 42],
-    [0.332, 0, 5.4, 1.4, 6.8, 0, 1.5, -1.5, 40],      // meets him at the steps
-    [0.352, 0, -3.2, 1.8, 6.6, 1.8, 1.6, -3, 40],     // along the hoarding
-    [0.390, 0, 1.2, 1.7, 7.6, .8, 1.6, -3, 40],
-    [0.420, 0, 6.8, 2.1, 5.4, -1.2, 1.6, -2.6, 40],   // looks back down it
-    [0.448, 0, 2, 5.6, 16.5, 5.4, 2.6, -4, 38],       // rises to see the eConnect building
-    [0.490, 0, .4, 2.8, 14.2, .5, 2.7, -4, 38],
-    [0.522, 0, -3.4, 1.2, 8, 3.2, 2.3, -2, 40],
-    [0.560, 0, 1.2, .75, 8.4, .4, 2.5, -2, 42],       // low, looking up at the numbers
-    [0.598, 0, 4.4, 2, 7, 2.6, 1.7, -2.4, 38],
-    [0.640, 0, .2, 1.8, 6.6, .5, 1.75, -3, 38],       // close to the drawings
-    [0.676, 0, -4, 2.3, 7, 3, 2, -1.4, 40],
-    [0.700, 0, -7.4, 2.3, 1.7, 7, 3.1, -.2, 44],        // behind him, under the road signs
-    [0.750, 0, -7, 2, 1.2, 7, 2.9, -.1, 44],
-    [0.776, 0, -2.5, 3.6, 12, 1.2, -.4, 0, 40],
-    [0.798, 0, .6, -.8, 14.5, .5, -1.5, 0, 38],       // drops below the street
-    [0.832, 0, 1.4, -.6, 14.2, .4, -1.4, 0, 38],
-    [0.852, 0, 4.6, 1.8, 7.8, 1, 1, -.5, 38],
-    [0.874, 0, 3.6, 1.5, -4.6, 0, .95, .2, 40],       // from the water, as he sits
-    [0.900, 0, 5.6, 1.7, 1.2, -.3, 1.05, -.4, 40],
-    [0.935, 0, 2.6, 2.1, 6.6, -.4, 1.5, -5, 42],      // over his shoulder to the skyline
-    [1.000, 0, 1.2, 3.1, 9.6, .2, 3, -14, 42]      // pulls back
+    [0.036, 0, -6.4, 3.2, 9, 2.6, 1.6, -3, 38],       // swoops down behind him
+    [0.052, 0, -5.4, 2.1, 3.6, 2.6, 1.6, -1, 38],
+    [0.070, 0, -5.3, 2, .8, 3, 1.36, -.4, 40],     // straight behind him, through the university gate
+    [0.100, 0, -5, 1.8, .8, 3, 1.24, -.5, 40],
+    [0.122, 0, -4.4, 1.4, 3, 3, 1.27, -1, 38],      // close and low: his back, the mountains ahead
+    [0.145, 0, -4.4, 2.1, 4.8, 2.6, 1.7, -1.8, 38],
+    [0.180, 0, -4.8, 2.1, 5.6, 2.2, 1.8, -2, 40],     // along the signposts
+    [0.206, 0, -5.2, 2.6, 7, 2, 2.2, -4, 42],         // the aeroplane comes into view
+    [0.219, 1, -1.6, 2.7, 8.6, .6, 2.6, 0, 42],       // behind him as he climbs the steps
+    [0.233, 1, 13, 3, 17, -1, 2.9, 0, 42],
+    [0.245, 1, 24, 5, 13, -1, 3, 0, 40],              // ahead of the nose on take-off
+    [0.257, 1, 9, 7.5, 20, -4, 2.4, 0, 40],
+    [0.269, 1, -10, 5.2, 19, -4, 2.8, 0, 38],         // circles above the clouds
+    [0.284, 1, -29, 9.5, 12, 8, 0, -4, 42],           // behind the tail, Dubai ahead
+    [0.302, 1, -11, 4.6, 19, -1, 2.6, -2, 42],
+    [0.317, 1, -6.4, 2.4, 11, 0, 2.3, 0, 42],
+    [0.334, 0, -6.3, 1.9, 1.6, -.4, 1.6, -1.7, 40],       // beside the steps as he comes down
+    [0.356, 0, -4.8, 1.95, 4.7, 2.4, 1.65, -2.2, 40], // follows him along the hoarding
+    [0.392, 0, -3.9, 1.7, 5, 1.9, 1.65, -2.5, 40],
+    [0.424, 0, -4.6, 2.1, 5.2, 2.6, 1.8, -2.6, 40],
+    [0.452, 0, -5.4, 4.6, 14, 4.6, 2.6, -4, 38],      // rises to see the eConnect building
+    [0.490, 0, -4.4, 2.9, 13, .4, 2.7, -4, 38],
+    [0.522, 0, -5.2, 1.5, 7, 3, 2.3, -2.2, 40],
+    [0.556, 0, -3.8, 1, 6.8, 1.6, 2.4, -2.4, 42],     // low, looking up past him at the numbers
+    [0.598, 0, -4.8, 2.1, 5.6, 2.6, 1.8, -2.6, 38],
+    [0.638, 0, -3.7, 1.8, 5.8, 1.5, 1.75, -3, 38],    // close to the drawings
+    [0.674, 0, -5.4, 2.2, 4.8, 3.4, 2, -1.4, 40],
+    [0.700, 0, -7.2, 2.3, 1.7, 7, 2.6, -.2, 46],      // straight behind him, under the road signs
+    [0.750, 0, -6.8, 2, 1.2, 7, 2.5, -.1, 46],
+    [0.777, 0, -4.8, 3.4, 11.5, 1.2, -.3, 0, 40],
+    [0.798, 0, -2.4, -.9, 14.8, .5, -1.85, 0, 38],     // drops below the street
+    [0.830, 0, -2, -.7, 14.6, .4, -1.8, 0, 38],
+    [0.850, 0, -3.8, 2.3, 8.4, .8, 1.1, -.5, 38],
+    [0.874, 0, .6, 2, 6, .1, 1.1, -.8, 38],           // comes round behind the bench as he sits
+    [0.904, 0, 3.1, 1.5, 3.3, -.3, 1.1, -1.2, 40],    // close over his shoulder
+    [0.938, 0, 2.3, 2, 5.6, -.3, 1.4, -5, 42],        // the skyline across the creek
+    [1.000, 0, 1.2, 3.1, 9.2, .2, 2.1, -14, 42]         // pulls back
   ];
 
   // Smooth curve through the rows. It never overshoots a row.
-  function shotAt(p) {
+  function splineAt(p) {
     p = clamp(p, 0, 1);
     let i = 0;
     while (i < SHOTS.length - 2 && p > SHOTS[i + 1][0]) i++;
@@ -113,5 +134,13 @@
     return { follow: smooth(lerp(a[1], b[1], t)), pos: [v(2), v(3), v(4)], look: [v(5), v(6), v(7)], fov: v(8) };
   }
 
-  return { stateAt, planeAt, shotAt, clamp, smooth, lerp, BOARD, SWAP, LAND, SIT, KASHMIR, DUBAI, DOOR_X, BENCH_X, PLANE_Z, FLOOR };
+  // The shot itself: the curve averaged over a short stretch of scroll, which rounds off every change of speed
+  const TAPS = [[-1, .06], [-.66, .13], [-.33, .2], [0, .22], [.33, .2], [.66, .13], [1, .06]];
+  function shotAt(p) {
+    const r = Math.min(.011, p, 1 - p), o = { follow: 0, pos: [0, 0, 0], look: [0, 0, 0], fov: 0 };
+    for (const [d, w] of TAPS) { const s = splineAt(p + d * r); o.follow += s.follow * w; o.fov += s.fov * w; for (let i = 0; i < 3; i++) { o.pos[i] += s.pos[i] * w; o.look[i] += s.look[i] * w; } }
+    return o;
+  }
+
+  return { stateAt, planeAt, shotAt, gaitAt, groundAt, clamp, smooth, lerp, BOARD, SWAP, LAND, SIT, KASHMIR, DUBAI, DOOR_X, BENCH_X, PLANE_Z, FLOOR };
 });

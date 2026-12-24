@@ -1,5 +1,5 @@
 /*
-  The film. The scroll scrubs one GSAP timeline, 100 units long. FilmMap turns its progress into positions
+  The film. The scroll drives one GSAP timeline, 100 units long. FilmMap turns its progress into positions
   for him, the aeroplane and the camera; this file lights the scene and draws it.
 */
 (function () {
@@ -60,7 +60,7 @@
     });
     tl.to('.leg.one', { opacity: 1, duration: .5 }, 22.6).to('.leg.one', { autoAlpha: 0, duration: .5 }, 26)
       .to('.leg.two', { opacity: 1, duration: .5 }, 27).set({}, {}, 100);
-    const scrub = ST.create({ trigger: '.story', start: 'top top', end: 'bottom bottom', animation: tl, scrub: .7 });
+    const scrub = ST.create({ trigger: '.story', start: 'top top', end: 'bottom bottom' });
 
     /* ---------- Size and quality ---------- */
     let W = 1, H = 1, wide = true, reach = 1;
@@ -68,7 +68,7 @@
     let q = 0, slow = 0, counted = 0;
     function size() {
       W = film.clientWidth; H = film.clientHeight; const a = W / H;
-      wide = a > 1; reach = a < 1.25 ? 1 + (1.25 - a) * .92 : 1;
+      wide = a > 1; reach = a < 1.25 ? 1 + (1.25 - a) * .68 : 1;
       gl.setPixelRatio(ratios[q]); gl.setSize(W, H, false);
       cam.aspect = a; const fx = wide ? .65 : .5, fy = wide ? .56 : .69;       // he stands clear of the captions
       cam.setViewOffset(W, H, (.5 - fx) * W, (.5 - fy) * H, W, H);
@@ -89,7 +89,9 @@
 
     /* ---------- Draw ---------- */
     let lastP = -1, dir = 1, amp = 0, still = 1, ready = false;
-    const base = new THREE.Vector3(), look = new THREE.Vector3(), v = new THREE.Vector3(), tmp = new THREE.Color();
+    let play = 0, speed = 0;                            // where the film is, and how fast it is moving
+    let turned = null, spin = 0, backed = 0, steps = null, stepSet = '', ground = 0;
+    const base = new THREE.Vector3(), look = new THREE.Vector3(), v = new THREE.Vector3(), tmp = new THREE.Color(), tmpF = new THREE.Vector3();
     const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
     if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) window.addEventListener('pointermove', e => { mouse.tx = e.clientX / window.innerWidth - .5; mouse.ty = e.clientY / window.innerHeight - .5; }, { passive: true });
 
@@ -99,6 +101,8 @@
       const s = world.sky; mix(s.u.top.value, 'top'); mix(s.u.mid.value, 'mid'); mix(s.u.low.value, 'low'); mix(fogColor, 'fog');
       scene.fog.near = fog.near.value = n('near'); scene.fog.far = fog.far.value = n('far');
       mix(hemi.color, 'sky'); mix(hemi.groundColor, 'earth'); hemi.intensity = n('amb'); mix(sun.color, 'sun'); sun.intensity = n('pow');
+      // The shadow map moves in whole texels, or shadow edges would crawl as he walks
+      const grain = 34 / sun.shadow.mapSize.x * 8; focus = tmpF.set(Math.round(focus.x / grain) * grain, Math.round(focus.y / grain) * grain, Math.round(focus.z / grain) * grain);
       sun.target.position.copy(focus); sun.position.set(focus.x + lerp(a.dir[0], b.dir[0], t) * 1.6, focus.y + lerp(a.dir[1], b.dir[1], t) * 1.6, focus.z + lerp(a.dir[2], b.dir[2], t) * 1.6);
       const dusk = n('dusk');
       s.dome.position.copy(cam.position); s.stars.position.copy(cam.position); s.stars.material.opacity = Math.max(0, dusk - .5) * 1.5;
@@ -128,14 +132,27 @@
       // Him
       const sit = s.pose === 'sit' ? smooth((p - M.SIT - .008) / .014) : 0, hidden = s.pose === 'fly';
       man.root.visible = !hidden; man.dress(p < .27 ? 'kashmir' : 'dubai');
+      const secs = Math.max(dt, 1) / 1000;
       const typing = sit === 1 && Math.sin(time * .6) > -.35 ? Math.sin(time * 11) * 1.3 : 0;
-      man.pose(sit ? 'sit' : 'walk', s.facing * s.walked / window.Character.STRIDE, amp * (1 - sit), sit, typing, Math.sin(time * 1.6));
-      man.place(s.x, s.y, s.z, s.heading + (s.facing < 0 ? 180 : 0));
+      // He turns round smoothly, stepping on the spot, instead of flipping
+      const wish = s.heading + (s.facing < 0 ? 180 : 0);
+      if (turned === null || hidden || stepSet !== s.set) turned = wish;
+      let off = (wish - turned) % 360; if (off > 180) off -= 360; if (off < -180) off += 360;
+      const was = turned; turned += off * (1 - Math.exp(-secs / .14)); spin += (Math.abs(turned - was) / secs / 260 - spin) * (1 - Math.exp(-secs / .1));
+      // Steps come from the distance walked, so a planted foot never slides. Very fast scrolling caps how quickly his legs go.
+      const gait = M.gaitAt(s.walked, s.set === 'dubai' ? 'dubai' : 'kashmir');
+      if (steps === null || hidden || stepSet !== s.set) { steps = gait.phase; ground = gait.phase; stepSet = s.set; }
+      let more = Math.abs(gait.phase - ground); ground = gait.phase; more = Math.min(more, secs * 2.9);
+      const shuffle = Math.min(1, spin) * (1 - amp); steps += more + shuffle * secs * 1.5;
+      const door = s.set === 'dubai' ? 0 : M.DOOR_X, c1 = Math.cos(turned * Math.PI / 180), s1 = Math.sin(turned * Math.PI / 180);
+      const onSteps = s.z < -.6 && !hidden;
+      man.pose(sit ? 'sit' : 'walk', steps, amp * (1 - sit), sit, typing, Math.sin(time * 1.6), { stride: gait.stride, shuffle: sit ? 0 : shuffle, high: onSteps ? d => M.groundAt(s.x + c1 * d, s.z - s1 * d, door) - s.y : undefined });
+      man.place(s.x, s.y, s.z, turned);
       const head = man.joints.head; head.rotation.y = lerp(0, sit === 1 ? Math.sin(time * .23) * .12 : 0, sit);
       if (!sit && amp < .5) head.rotation.y = Math.sin(time * .5) * .22 * (1 - amp * 2);
 
       // Things that answer him
-      if (inDubai) D.answers.forEach(a => { const to = p >= M.LAND && s.x >= a.x ? 1 : 0; if (a.k !== to || !ready) { a.k += clamp(to - a.k, -dt / 1000 * a.speed, dt / 1000 * a.speed); if (Math.abs(a.k - to) < .002) a.k = to; a.run(a.k); } });
+      if (inDubai) D.answers.forEach(a => { const to = p >= M.LAND && s.x >= a.x ? 1 : 0; if (a.k !== to || !ready) { a.k += clamp(to - a.k, -dt / 1000 * a.speed, dt / 1000 * a.speed); if (Math.abs(a.k - to) < .002) a.k = to; a.run(smooth(a.k)); } });
       D.strata.visible = p > .7 && p < .862;
       D.strata.position.x = clamp(s.x + (wide ? .9 : 0), D.P0 + 2.5, D.P1 - 2.5);
 
@@ -163,15 +180,33 @@
     gsap.ticker.lagSmoothing(0);
     const tick = (time, dt) => {
       if (!root.classList.contains('js') || document.querySelector('dialog[open]')) return;
-      const p = tl.progress(), moved = Math.abs(p - lastP) > 1e-6;
-      if (moved) { if (lastP >= 0) dir = p > lastP ? 1 : -1; still = 0; } else still += dt;
-      if (still > 900) dir = 1;                        // he turns back to the road when you stop
-      const target = still > 90 ? 0 : 1; amp += (target - amp) * (1 - Math.exp(-dt / 110)); if (Math.abs(target - amp) < .004) amp = target;
+      // The film follows the scroll like a weight on a spring that never overshoots: no jolt from a mouse wheel's notches
+      const goal = scrub.progress, h = Math.min(dt, 100) / 1000, k = 5.6;
+      if (ready) {
+        const gap = play - goal, e = Math.exp(-k * h), c = speed + k * gap;
+        play = goal + (gap + c * h) * e; speed = (speed - k * c * h) * e;
+        if (Math.abs(play - goal) < 4e-6 && Math.abs(speed) < 1e-5) { play = goal; speed = 0; }
+      } else play = goal;
+      play = clamp(play, 0, 1);
+      if (tl.progress() !== play) tl.progress(play);
+      const p = play, step = p - lastP, moved = Math.abs(step) > 1.5e-5;
+      if (moved) still = 0; else still += dt;
+      // A small nudge backwards doesn't turn him round; a real rewind does
+      if (lastP >= 0) backed = step < 0 ? backed - step : step > 0 ? Math.max(0, backed - step * 3) : backed;
+      if (backed > .0035) { dir = -1; backed = Math.min(backed, .005); } else if (backed < .001) dir = 1;
+      if (still > 900) { dir = 1; backed = 0; }        // he turns back to the road when you stop
+      const pace = Math.abs(speed) * 154, target = clamp((pace - .06) / .5, 0, 1);       // metres a second, near enough
+      amp += (target - amp) * (1 - Math.exp(-dt / (target > amp ? 130 : 210))); if (Math.abs(target - amp) < .003) amp = target;
       lastP = p; draw(p, time, Math.min(dt, 100));
       if (!ready) { ready = true; film.classList.add('ready'); } else if (!window.__filmStill) watch(dt);
     };
     gsap.ticker.add(tick);
 
+    // Hand every shape, picture and shader to the graphics card now, so nothing stutters when it first comes into view
+    const warm = [];
+    scene.traverse(o => { warm.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+    if (!window.__filmStill) { gl.setSize(64, 64, false); gl.render(scene, cam); }
+    warm.forEach(([o, vis, cull]) => { o.visible = vis; o.frustumCulled = cull; });
     size(); window.addEventListener('resize', size);
     if (document.fonts) Promise.all(["600 40px 'Barlow Condensed'", '400 40px Rakkas'].map(f => document.fonts.load(f))).then(world.redraw, () => {});
     function stop() {

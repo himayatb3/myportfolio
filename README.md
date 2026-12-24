@@ -1,6 +1,6 @@
 # Himayat Bhat's portfolio
 
-A 3D film that the scroll plays. One character walks through Srinagar in a pheran, boards an aeroplane, lands in Dubai and walks past the work at NAFFCO until he sits down by the creek. Scrolling back rewinds it.
+A 3D film that the scroll plays. One character walks through Srinagar in a pheran, seen from behind,, boards an aeroplane, lands in Dubai and walks past the work at NAFFCO until he sits down by the creek. Scrolling back rewinds it.
 
 ## Run
 Open `index.html` in a browser. There is no install or build step.
@@ -9,7 +9,8 @@ Open `index.html` in a browser. There is no install or build step.
 - `index.html`: the captions and the full résumé.
 - `style.css`: colours (in `:root`), type, captions, résumé sheet.
 - `film-map.js`: where he, the aeroplane and the camera are at each point of the scroll. **Camera moves are the `SHOTS` table.**
-- `character.js`: the character.
+- `character.js`: the character: build, clothes and walk. The walk is solved from the feet up, so planted feet don't slide.
+- `Himayat-Bhat-Resume.pdf`: the résumé people download. It has the same text as the résumé in `index.html`, so change both.
 - `scenes.js`: Kashmir, the aeroplane and Dubai, including every sign.
 - `film.js`: lighting (the `MOODS` table), captions timeline, drawing.
 - `script.js`: résumé button, chapter marks, skip, keyboard.

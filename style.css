@@ -114,6 +114,11 @@ html:has(.resume[open]){overflow:hidden}
 .resume-head a:hover{border-color:var(--ink)}
 .close{flex-shrink:0;width:44px;height:44px;border-radius:3px;border:1px solid var(--rline);color:var(--ink);font-size:15px;transition:background .3s}
 .close:hover{background:#e3b65b}
+.resume .role{font-size:16.5px;color:var(--ink);font-weight:600}
+.resume .links{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:2px 20px;font-size:15px;margin-top:8px}
+.resume .links li{font-size:15px;margin:0}
+.resume .pdf{display:inline-block;margin-top:16px;padding:9px 16px;font-size:15.5px;color:var(--paper);border:0}
+.resume section>p{font-size:15.5px;line-height:1.6;max-width:44em}
 .resume section{padding:30px 0;border-bottom:1px solid var(--rline)}
 .resume section:last-child{border-bottom:0}
 .resume h3{font-size:24px;font-weight:400;font-family:var(--display);color:#a03a2c;margin-bottom:18px}

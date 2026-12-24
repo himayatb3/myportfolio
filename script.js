@@ -41,7 +41,7 @@
   const bar = document.querySelector('.timeline');
   const label = document.querySelector('.hud-num');
   const cue = document.querySelector('.cue');
-  const SCREENS = 28;                                  // length of the whole walk, in screen heights
+  const SCREENS = 32;                                  // length of the whole walk, in screen heights
 
   const marks = chapters.map((c, i) => {
     const li = document.createElement('li'), b = document.createElement('button');
