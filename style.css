@@ -1,5 +1,5 @@
-@font-face{font-family:Rakkas;src:url(fonts/rakkas-latin-400-normal.woff2) format('woff2');font-display:swap}
-@font-face{font-family:Rakkas;src:url(fonts/rakkas-arabic-400-normal.woff2) format('woff2');font-display:swap;unicode-range:U+0600-06FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Srinagar;src:url(fonts/nastaliq-srinagar.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Dubai;src:url(fonts/kufi-dubai.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Barlow;src:url(fonts/barlow-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:Barlow;src:url(fonts/barlow-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
 @font-face{font-family:'Barlow Condensed';src:url(fonts/barlow-condensed-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
@@ -12,7 +12,7 @@
   --creek:#1f8a93;
   --saffron:#e3b65b;
   --text:var(--ink);
-  --display:Rakkas,Georgia,'Times New Roman',serif;
+  --display:'Barlow Condensed','Arial Narrow',Arial,sans-serif;
   --sans:Barlow,'Segoe UI',Arial,sans-serif;
   --sign:'Barlow Condensed','Arial Narrow',Arial,sans-serif;
   --pad-x:clamp(20px,5vw,84px);
@@ -30,11 +30,13 @@ ul,ol{padding:0;list-style:none}
 .skip:focus{top:16px}
 
 /* ---------- Captions ---------- */
-.title{font-family:var(--display);font-weight:400;font-size:clamp(31px,3.7vw,58px);line-height:1.02;text-wrap:balance}
-.place{font-family:var(--display);font-weight:400;font-size:clamp(58px,8.4vw,136px);line-height:.9;white-space:nowrap}
-.place span{font-size:.62em;color:var(--chinar);margin-left:.12em}
-.name{font-size:clamp(48px,6.6vw,108px);white-space:normal;text-wrap:balance}
-.body{margin-top:16px;max-width:33em;font-size:clamp(16.5px,1.35vw,20px);line-height:1.45}
+.title{font-family:var(--display);font-weight:600;font-size:clamp(34px,4.3vw,72px);line-height:.98;letter-spacing:-.012em;text-wrap:balance}
+.place{font-family:var(--display);font-weight:600;font-size:clamp(68px,9.6vw,168px);line-height:.86;letter-spacing:-.02em;white-space:nowrap}
+.place span{letter-spacing:0;color:var(--chinar);margin-left:.18em;font-weight:400}
+.place [lang=ur]{font-family:Srinagar,serif;font-size:.42em;line-height:1.9}
+.place [lang=ar]{font-family:Dubai,sans-serif;font-size:.66em}
+.name{font-size:clamp(50px,7vw,124px);line-height:.88;white-space:normal;text-wrap:balance}
+.body{margin-top:14px;max-width:32em;font-size:clamp(17px,1.5vw,25px);line-height:1.42}
 .contact{margin-top:22px;font-size:clamp(18px,1.6vw,23px);display:flex;flex-wrap:wrap;gap:6px 30px}
 .contact a,.hud-link{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px;text-decoration-color:var(--chinar)}
 .contact a:hover,.hud-link:hover{text-decoration-color:currentColor}
@@ -53,7 +55,7 @@ ul,ol{padding:0;list-style:none}
 .leg+.leg{margin-top:28px}
 html:not(.js) #film,html:not(.js) .timeline,html:not(.js) .cue,html:not(.js) .hud-chapter,html:not(.js) .hud .hud-link,html:not(.js) .replay{display:none}
 .hud{display:flex;align-items:center;justify-content:space-between;padding:18px var(--pad-x);gap:20px}
-.wordmark{font-family:var(--display);font-size:25px;line-height:1.4;white-space:nowrap}
+.wordmark{font-family:var(--display);font-weight:600;font-size:26px;line-height:1.4;white-space:nowrap}
 .keep{white-space:nowrap}
 
 /* ---------- The film ---------- */
@@ -63,7 +65,7 @@ html:not(.js) #film,html:not(.js) .timeline,html:not(.js) .cue,html:not(.js) .hu
 .js{--text:var(--paper);background:#070b11}
 .js body{color:var(--text)}
 .js .place span{color:#f0a75a}
-.js .contact a,.js .hud-link{text-decoration-color:#f0a75a}
+.js .contact a,.js .hud-link{text-decoration-color:#f0a75a;white-space:nowrap}
 .js .scene{text-shadow:0 1px 14px rgba(4,8,14,.55)}
 .js .btn{text-shadow:none}
 
@@ -71,21 +73,45 @@ html:not(.js) #film,html:not(.js) .timeline,html:not(.js) .cue,html:not(.js) .hu
 .js .scene{position:absolute;inset:0;padding:0;max-width:none;opacity:0;visibility:hidden}
 .js .scene>.title,.js .scene>.body,.js .scene>.place,.js .leg,.js .contact,.js .end-actions{pointer-events:auto}
 .js .s-intro{opacity:1;visibility:visible}
-.js .scene:not(.s-flight),.js .leg{padding:clamp(76px,11.5vh,118px) var(--pad-x) 0}
+.js .scene:not(.s-flight),.js .leg{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:0 var(--pad-x) clamp(64px,9vh,92px)}
 .js .s-flight{padding:0}
-.js .leg{position:absolute;inset:0 0 auto;margin:0;opacity:0}
-.js .title{max-width:13.5em}
-.js .name{max-width:8.6em}
-.js .body{max-width:27em}
-.js .s-near .title{max-width:9em}
+.js .leg{position:absolute;inset:0;margin:0;opacity:0;pointer-events:none}
+.js .leg>*{pointer-events:auto}
+/* In these two the work is on the ground and the words go to the sky */
+.js .s-layers,.js .scene.s-layers{justify-content:flex-start;padding-top:clamp(78px,11.5vh,118px)}
+.js .title{max-width:9.3em}
+.js .name{max-width:4.5em}
+.js .body{max-width:24em}
+.js .s-end .title{max-width:9em}
+.js .contact{max-width:36vw}
 .js .painted{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
 #film{position:fixed;inset:0;overflow:hidden;z-index:0}
 #film canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity 1.4s}
 #film.ready canvas{opacity:1}
 /* Shade behind the captions, so they read over any part of the scene */
-.haze{position:absolute;inset:0;opacity:0;transition:opacity 1.2s;background:radial-gradient(ellipse 62% 78% at 0 14%,rgba(5,9,15,.74),rgba(5,9,15,.56) 42%,rgba(5,9,15,.2) 72%,rgba(5,9,15,0)),linear-gradient(rgba(5,9,15,.5),rgba(5,9,15,0) 92px)}
+.haze{position:absolute;inset:0;opacity:0;transition:opacity 1.2s;background:linear-gradient(rgba(5,9,15,.58),rgba(5,9,15,0) 110px),radial-gradient(ellipse 66% 74% at 0 100%,rgba(5,9,15,.80),rgba(5,9,15,.62) 40%,rgba(5,9,15,.22) 74%,rgba(5,9,15,0));background-repeat:no-repeat}
 .playing .haze{opacity:1}
-@media (max-aspect-ratio:1/1){.haze{background:linear-gradient(rgba(5,9,15,.80),rgba(5,9,15,.66) 26%,rgba(5,9,15,.18) 42%,rgba(5,9,15,0) 52%)}}
+.haze::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 62% 70% at 0 8%,rgba(5,9,15,.72),rgba(5,9,15,.4) 50%,rgba(5,9,15,0));opacity:0;transition:opacity .8s}
+.high .haze::after{opacity:1}
+@media (max-aspect-ratio:1/1){.haze,.high .haze{background:linear-gradient(rgba(5,9,15,.92),rgba(5,9,15,.84) 24%,rgba(5,9,15,.34) 38%,rgba(5,9,15,0) 50%)}.haze::after{display:none}}
+
+/* The small map */
+.js.playing .radar{position:fixed;right:var(--pad-x);bottom:52px;width:clamp(190px,17vw,264px);z-index:44;pointer-events:none}
+.radar canvas{display:block;width:100%;aspect-ratio:1.7;border-radius:6px;opacity:.92;box-shadow:0 0 0 1.5px rgba(255,248,234,.34)}
+.radar p{font-family:var(--sign);font-weight:600;font-size:clamp(18px,1.6vw,24px);line-height:1;text-align:right;margin:0 0 9px;text-shadow:0 1px 10px rgba(4,8,14,.8)}
+.radar{display:flex;flex-direction:column;transition:opacity .8s}
+.radar p{order:-1}
+.js.playing.ending .radar,.js.playing.high .radar{opacity:0}
+html:not(.playing) .radar{display:none}
+
+/* Sound */
+.sound,.listen{display:inline-flex;align-items:center;gap:9px}
+.sound i,.listen i{display:inline-block;width:17px;height:15px;background:linear-gradient(currentColor,currentColor) 0 100%/3px 40% no-repeat,linear-gradient(currentColor,currentColor) 7px 100%/3px 40% no-repeat,linear-gradient(currentColor,currentColor) 14px 100%/3px 40% no-repeat;transition:background-size .3s}
+[data-sound][aria-pressed=true] i{background-size:3px 55%,3px 100%,3px 75%}
+.listen{margin-top:20px;padding:11px 20px;border-radius:3px;background:var(--paper);color:var(--ink);font-weight:600;font-size:18px;text-shadow:none;pointer-events:auto}
+.listen:hover{background:#ffe9c4}
+html:not(.playing) [data-sound]{display:none}
+
 .loader{display:none}
 .js:not(.playing) .loader{display:block;position:fixed;left:var(--pad-x);right:var(--pad-x);bottom:max(18px,env(safe-area-inset-bottom));z-index:60;margin:0;font-size:16px;color:var(--paper)}
 .loader span{display:block;margin-bottom:10px}
@@ -103,7 +129,7 @@ html:not(.js) #film,html:not(.js) .timeline,html:not(.js) .cue,html:not(.js) .hu
 .timeline button:hover span,.timeline button:focus-visible span{opacity:1}
 .timeline li:first-child button span{left:0;transform:none}
 .timeline li:last-child button span{left:auto;right:0;transform:none}
-.js .cue{position:fixed;right:var(--pad-x);bottom:52px;z-index:45;font-family:var(--sign);font-weight:600;font-size:21px;color:var(--ink);background:var(--paper);padding:5px 14px;transition:opacity .3s}
+.js .cue{position:fixed;left:50%;transform:translateX(-50%);bottom:44px;z-index:45;font-family:var(--sign);font-weight:600;font-size:21px;color:var(--ink);background:var(--paper);padding:5px 14px;transition:opacity .3s}
 .js .cue.gone{opacity:0}
 
 /* ---------- Résumé sheet ---------- */
@@ -116,7 +142,7 @@ html:has(.resume[open]){overflow:hidden}
 .resume-inner{padding:44px clamp(22px,5vw,56px) 60px}
 .resume-head{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;padding-bottom:28px;border-bottom:1px solid var(--rline)}
 .resume .kicker{color:#a03a2c;font-weight:600}
-.resume h2{font-size:clamp(28px,3.4vw,40px);line-height:1.02;font-weight:400;font-family:var(--display);margin-top:10px}
+.resume h2{font-size:clamp(34px,4vw,52px);line-height:.98;font-weight:600;letter-spacing:-.01em;font-family:var(--display);margin-top:10px}
 .resume-head p{font-size:14px;color:var(--rmuted);margin-top:10px;line-height:1.7}
 .resume-head a{color:var(--ink);border-bottom:1px solid var(--rline)}
 .resume-head a:hover{border-color:var(--ink)}
@@ -129,7 +155,7 @@ html:has(.resume[open]){overflow:hidden}
 .resume section>p{font-size:15.5px;line-height:1.6;max-width:44em}
 .resume section{padding:30px 0;border-bottom:1px solid var(--rline)}
 .resume section:last-child{border-bottom:0}
-.resume h3{font-size:24px;font-weight:400;font-family:var(--display);color:#a03a2c;margin-bottom:18px}
+.resume h3{font-size:27px;font-weight:600;font-family:var(--display);color:#a03a2c;margin-bottom:18px}
 .resume article+article{margin-top:26px}
 .resume article header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;align-items:baseline}
 .resume h4{font-size:18px;font-weight:600}
@@ -155,9 +181,9 @@ html:not(.js) .resume-inner{max-width:900px;margin:auto;padding-top:80px;padding
   .js .hud-chapter{display:none}
   .js .wordmark{font-size:21px}
   .js .hud-actions{gap:14px;font-size:15px}
+  .js .hud .sound{padding:8px 4px}
+  .js .hud .sound span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .js .hud-btn{font-size:15px;padding:7px 13px}
-  .haze{background:linear-gradient(rgba(var(--h),.94),rgba(var(--h),.86) 30%,rgba(var(--h),.4) 43%,rgba(var(--h),0) 54%)}
-  .js .scene:not(.s-flight),.js .leg{padding-top:66px}
   .body{margin-top:10px;line-height:1.38}
   .contact{flex-direction:column;margin-top:14px}
   .end-actions{margin-top:18px}
@@ -165,13 +191,27 @@ html:not(.js) .resume-inner{max-width:900px;margin:auto;padding-top:80px;padding
   .resume .two{grid-template-columns:1fr}
 }
 @media (max-width:359px){.js .hud .hud-link{display:none}}
+/* Upright screens: words at the top, him below */
+@media (max-aspect-ratio:1/1){
+  .js .scene:not(.s-flight),.js .leg,.js .scene.s-layers{justify-content:flex-start;padding:66px var(--pad-x) 0}
+  .js .title,.js .body,.js .contact{max-width:none}
+  .js .name{max-width:7.2em}
+  .js.playing .radar{width:132px;bottom:46px}
+  .radar p{font-size:16px;margin-bottom:6px}
+  .js .cue{left:var(--pad-x);transform:none}
+  .listen{margin-top:12px;padding:9px 16px;font-size:16px}
+}
 /* Short, wide screens such as a phone on its side */
 @media (max-height:520px) and (min-width:560px){
-  .js .scene:not(.s-flight),.js .leg{padding-top:46px}
+  .js .scene:not(.s-flight),.js .leg{padding-bottom:34px}
+  .js .scene.s-layers{padding-top:44px}
+  .js.playing .radar{width:150px;bottom:36px}
+  .radar p{display:none}
+  .listen{margin-top:8px;padding:6px 13px;font-size:15px}
   .js .hud{padding-top:6px;padding-bottom:6px}
-  .js .title{font-size:24px;max-width:none}
+  .js .title{font-size:26px;max-width:14em}
   .js .place{font-size:44px}
-  .js .body{font-size:14.5px;line-height:1.3;margin-top:3px;max-width:32em}
-  .js .contact{margin-top:8px;font-size:16px}
+  .js .body{font-size:14.5px;line-height:1.3;margin-top:4px;max-width:44vw}
+  .js .contact{margin-top:8px;font-size:16px;max-width:42vw;gap:4px 18px}
   .js .end-actions{margin-top:10px}
 }

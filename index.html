@@ -21,12 +21,14 @@
 <a class="skip" href="#resume" data-open-resume>Skip to full résumé</a>
 
 <div id="film" aria-hidden="true"><div class="haze"></div></div>
+<div class="radar" aria-hidden="true"><canvas></canvas><p></p></div>
 <p class="loader" role="status"><span>Loading the film</span></p>
 
 <header class="hud">
   <a class="wordmark" href="#top" data-chapter-jump="0">Himayat Bhat</a>
   <p class="hud-chapter"><span class="hud-num"></span></p>
   <div class="hud-actions">
+    <button class="hud-link sound" type="button" data-sound aria-pressed="false"><i aria-hidden="true"></i><span>Sound</span></button>
     <button class="hud-link" type="button" data-skip>Skip to contact</button>
     <a class="hud-btn" href="#resume" data-open-resume>Résumé</a>
   </div>
@@ -37,7 +39,7 @@
 
 <!--
   Each section is one caption of the film. data-len is its share of the scroll; together they add up to 100.
-  The lists are built into the scenery (scenes.js). They stay here for screen readers and for the page without the film.
+  The lists are built into the scenery (world.js). They stay here for screen readers and for the page without the film.
 -->
 <main id="top" class="story">
   <div class="stage">
@@ -45,10 +47,11 @@
     <section class="scene s-intro" data-title="Start" data-len="7">
       <h1 class="title">I’m Himayat Bhat. I build the software behind safety work at NAFFCO in Dubai.</h1>
       <p class="body">The walk there starts in Srinagar.</p>
+      <button class="listen" type="button" data-sound><i aria-hidden="true"></i><span>Walk with sound</span></button>
     </section>
 
     <section class="scene s-kashmir" data-title="Srinagar" data-len="8">
-      <h2 class="place">Srinagar <span lang="ur" dir="rtl">سرینگر</span></h2>
+      <h2 class="place">Srinagar <span lang="ur" dir="rtl">سری نگر</span></h2>
       <p class="body">I studied Management at the Central University of Kashmir and finished in 2022. It taught me how organisations run, and that the workflow is usually harder than the idea.</p>
     </section>
 
@@ -108,7 +111,7 @@
         <div><dt>Interface</dt><dd>Angular, TypeScript, RxJS, PrimeNG, AG Grid</dd></div>
         <div><dt>Services</dt><dd>C#, ASP.NET Core, EF Core, Dapper, SignalR, JWT</dd></div>
         <div><dt>Data</dt><dd>SQL Server, T-SQL, TVPs, MySQL, PostgreSQL</dd></div>
-        <div><dt>Learning</dt><dd>AWS, CI/CD, Kafka, RAG</dd></div>
+        <div><dt>Learning now</dt><dd>AWS, GitHub Actions, CodePipeline</dd></div>
       </dl>
     </section>
 
@@ -217,6 +220,9 @@
 <script src="man.js"></script>
 <script src="kit.js"></script>
 <script src="world.js"></script>
+<script src="finale.js"></script>
+<script src="radar.js"></script>
+<script src="sound.js"></script>
 <script src="film.js"></script>
 <script src="script.js"></script>
 </body>

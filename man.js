@@ -141,10 +141,7 @@
     const alu = new THREE.MeshStandardMaterial({ color: '#8f949a', roughness: .32, metalness: .9 }), black = new THREE.MeshStandardMaterial({ color: '#0b0c0e', roughness: .5 });
     const lid = new THREE.Group(), b1 = new THREE.Mesh(new THREE.BoxGeometry(.235, .014, .335), alu), keys = new THREE.Mesh(new THREE.BoxGeometry(.11, .002, .29), black), b2 = new THREE.Mesh(new THREE.BoxGeometry(.006, .222, .335), alu);
     keys.position.set(.03, .0078, 0); b2.position.y = .111; lid.position.set(.1175, .008, 0); lid.rotation.z = -.30; lid.add(b2); lap.add(b1, keys, lid);
-    const sc = document.createElement('canvas'); sc.width = 512; sc.height = 330; const screenTex = new THREE.CanvasTexture(sc); screenTex.colorSpace = THREE.SRGBColorSpace;
-    { const c = sc.getContext('2d'); c.fillStyle = '#10151d'; c.fillRect(0, 0, 512, 330); c.fillStyle = '#18202b'; c.fillRect(0, 0, 92, 330); const cols = ['#6fb3d9', '#d9a86f', '#9fd38a', '#c9d1d9', '#c58ae0']; let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
-      for (let i = 0; i < 21; i++) { let x = 112 + [0, 16, 32, 32, 48, 32, 16][i % 7]; const n = 2 + Math.floor(rnd() * 4); for (let k = 0; k < n && x < 470; k++) { const w = 18 + rnd() * 66; c.fillStyle = cols[Math.floor(rnd() * 5)]; c.fillRect(x, 16 + i * 14.6, w, 6); x += w + 9; } c.fillStyle = '#4b5663'; if (i < 16) c.fillRect(14, 18 + i * 17, 26 + rnd() * 44, 5); } }
-    const screen = new THREE.Mesh(new THREE.PlaneGeometry(.318, .204), new THREE.MeshStandardMaterial({ color: '#000', roughness: .25, emissive: '#fff', emissiveMap: screenTex, emissiveIntensity: 1.6 }));
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(.318, .204), new THREE.MeshStandardMaterial({ color: '#000', roughness: .25, emissive: '#fff', emissiveMap: tex.page, emissiveIntensity: .85 }));
     screen.rotation.y = -Math.PI / 2; screen.position.set(-.0036, .112, 0); lid.add(screen);
     lap.traverse(o => { o.castShadow = true; });
 

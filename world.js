@@ -13,6 +13,7 @@
       stone: s('stone', {}), 'stone:wet': s('stone', { wet: .5, puddles: .1 }), wood: s('wood', {}), 'wood:old': s('wood', { color: '#a89c8e', rough: 1.15 }), 'wood:lac': s('wood', { rough: .55, color: '#c9a184' }),
       concrete: s('concrete', {}), plaster: s('plaster', {}), steel: s('steel', { rough: .95 }), 'steel:bare': s('steel', { metal: .85, rough: .75 }), bark: s('bark', { bump: 1.2 }), rock: s('rock', {}),
       paving: s('paving', { wet: .85, puddles: .52, color: '#9b948c' }), asphalt: s('asphalt', { wet: .8, puddles: .50, color: '#8d8d90' }), kerb: s('concrete', { wet: .6, puddles: .1 }), 'asphalt:dry': s('asphalt', { wet: .35, puddles: .34 }),
+      skin: new T3.MeshPhysicalMaterial({ color: '#fff', roughness: .36, metalness: 0, clearcoat: .6, clearcoatRoughness: .15, vertexColors: true }),
       chrome: new T3.MeshStandardMaterial({ color: '#c8ccd0', metalness: 1, roughness: .18, vertexColors: true }), black: new T3.MeshStandardMaterial({ color: '#fff', roughness: .5, vertexColors: true }), rubber: new T3.MeshStandardMaterial({ color: '#15161a', roughness: .85, vertexColors: true }),
       pane: new T3.MeshStandardMaterial({ color: '#9fb4bd', metalness: 0, roughness: .04, vertexColors: true, transparent: true, opacity: .13, depthWrite: false, envMapIntensity: 2 }), glass: new T3.MeshStandardMaterial({ color: '#0a0f13', metalness: .2, roughness: .05, vertexColors: true, envMapIntensity: 1.4 }), light: new T3.MeshBasicMaterial({ vertexColors: true }), lines: new T3.MeshStandardMaterial({ color: '#fff', roughness: .5, vertexColors: true })
     };
@@ -64,12 +65,12 @@
     const lake = K.water(tex, -5000, 5000, -7000, -7.5, -.4, { deep: '#0b1f26', chop: .085 }); set.add(lake); hide.push(lake);
 
     /* Trees: chinars in October colour, and poplars along the water */
-    const ends = [], pop = []; const big = (x, z, s) => ends.push(...K.grow(near, r, x, z, { high: 6.4 * s, thick: .42 * s, levels: 3, split: 2, bend: .22, rise: 1, bare: .42, lift: .55, short: .62 }));
+    const ends = [], pop = []; const big = (x, z, s) => ends.push(...K.grow(near, r, x, z, { high: 7.6 * s, thick: .44 * s, levels: 3, split: 2, bend: .20, rise: 2.4, bare: .26, lift: 1.05, short: .50 }));
     [[-13.4, -5.8, 1.1], [10.4, -7.6, .8], [-30, 9, 1.2], [-29, -6.5, 1.1], [13.6, 9.6, 1.05], [34, 8.6, 1.1], [1.5, 15.5, 1]].slice(0, q.low ? 5 : 7).forEach(t => big(...t));
     [[-10, -8.4], [-18.4, -8.8], [-20.5, -8.2], [-26, -8.6], [-28.6, -8.8], [-39, -8.4], [44, -11.5], [47, -12], [50.6, -11.6], [54, -12], [58, -11.8], [64, -12], [39, 10], [46, 12]].forEach(([x, z]) => pop.push(...K.grow(near, r, x, z, { high: 9.5 + r() * 3, thick: .17, levels: 1, split: 2, bend: .05, rise: 6, bare: .1, lift: 2.6, short: .17 })));
     const leafy = (g, o) => { const m = new T3.Mesh(g, K.foliage(tex.leaves, o)); m.castShadow = true; m.receiveShadow = true; set.add(m); return m; };
-    leafy(K.crown(ends, r, { size: 1.75, per: q.low ? 2 : 3, wide: 5.2, cols: ['#ffffff', '#f3c9a8', '#ffdfa6', '#d99a86', '#fff0c8'], hang: .1 }), { sway: .035, glow: .9 });
-    leafy(K.crown(pop, r, { size: 1.15, per: 3, wide: 3.4, cols: ['#ffe07a', '#e8c95e', '#fff09a', '#d8b850'], hang: -.6 }), { sway: .05, glow: .8 });
+    leafy(K.crown(ends, r, { size: q.low ? 1.95 : 1.45, per: q.low ? 1 : 4, wide: 5.2, cols: ['#ffffff', '#ffe2b8', '#ffd08a', '#e6b07a', '#e9f0b4', '#c9d48c'], hang: .1 }), { sway: .035, glow: .9 });
+    leafy(K.crown(pop, r, { size: q.low ? 1.35 : 1.15, per: q.low ? 2 : 3, wide: 3.4, cols: ['#fff2a0', '#f4e08a', '#fffbc0', '#d9e08a'], hang: -.6 }), { sway: .05, glow: .8 });
 
     /* Grass by the path, and fallen leaves */
     const tuft = (() => { const g = new T3.BufferGeometry(), p = [], n = [], u = [], c = [], ix = []; for (let k = 0; k < 3; k++) { const a = k / 3 * Math.PI, x = Math.cos(a) * .5, z = Math.sin(a) * .5, s = p.length / 3; p.push(-x, 0, -z, x, 0, z, x, 1, z, -x, 1, -z); for (let i = 0; i < 4; i++) { n.push(0, 1, 0); c.push(1, 1, 1); } u.push(0, .01, 1, .01, 1, 1, 0, 1); ix.push(s, s + 1, s + 2, s, s + 2, s + 3); } g.setAttribute('position', new T3.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T3.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new T3.Float32BufferAttribute(u, 2)); g.setAttribute('color', new T3.Float32BufferAttribute(c, 3)); g.setIndex(ix); return g; })();
@@ -85,8 +86,8 @@
       m.receiveShadow = true; m.layers.set(1); set.add(m);
     }
     // Leaves in the air
-    const single = new T3.PlaneGeometry(.11, .11); { const u = single.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, .245 + u.getX(i) * .055, .60 + u.getY(i) * .09); single.setAttribute('color', new T3.Float32BufferAttribute(new Float32Array(12).fill(1), 3)); }
-    const fall = new T3.InstancedMesh(single, K.foliage(tex.leaves, { sway: 0, glow: .8, cut: .3 }), 46), fo = new T3.Object3D(), drop = Array.from({ length: 46 }, () => [-16 + r() * 34, r(), -8 + r() * 13, .035 + r() * .03, r() * 6]); fall.frustumCulled = false; fall.layers.set(1); set.add(fall);
+    const single = new T3.PlaneGeometry(.17, .17); single.setAttribute('color', new T3.Float32BufferAttribute(new Float32Array(12).fill(1), 3));
+    const fall = new T3.InstancedMesh(single, K.foliage(tex.leaf, { sway: 0, glow: .8, cut: .4 }), 46), fo = new T3.Object3D(), drop = Array.from({ length: 46 }, () => [-16 + r() * 34, r(), -8 + r() * 13, .035 + r() * .03, r() * 6]); fall.frustumCulled = false; fall.layers.set(1); set.add(fall);
 
     /* The university gate: dressed stone, a carved deodar beam, a tiled roof */
     for (const z of [-2.05, 2.05]) { near.box('stone', 5, 1.55, z, .78, 3.1, .78, '#d9cdbd', { edge: .03 }); near.box('concrete', 5, .16, z, 1.02, .34, 1.02, '#b9a78e', { edge: .03 }); near.box('concrete', 5, 3.1, z, .98, .18, .98, '#cbb99d', { edge: .03 }); near.box('concrete', 5, 2.86, z, .88, .10, .88, '#cbb99d'); }
@@ -181,10 +182,10 @@
     const foil = (n, th) => { const o = []; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI, x = .5 + .5 * Math.cos(a), t = th * 5 * (.2969 * Math.sqrt(x) - .126 * x - .3516 * x * x + .2843 * x * x * x - .1036 * x ** 4); o.push([x, t]); } for (let i = 1; i <= n; i++) { const a = (1 - i / n) * Math.PI, x = .5 + .5 * Math.cos(a), t = -th * 5 * (.2969 * Math.sqrt(x) - .126 * x - .3516 * x * x + .2843 * x * x * x - .1036 * x ** 4); o.push([x, t * .75]); } return o; };
     const loft = (secs, up) => { const f = foil(12, .13), p = [], u = [], ix = [], n = f.length; secs.forEach((s, k) => f.forEach(([x, t], i) => { const X = s[0] - x * s[3], q = t * s[3] * (s[4] || 1); if (up) p.push(X, s[1], q); else p.push(X, s[1] + q, s[2]); u.push(X / 2.6, (up ? s[1] : s[2]) / 2.6); })); for (let k = 0; k < secs.length - 1; k++) for (let i = 0; i < n - 1; i++) { const a = k * n + i, d = a + n; ix.push(a, a + 1, d, a + 1, d + 1, d); } const last = (secs.length - 1) * n; for (let i = 1; i < n - 1; i++) { ix.push(last, last + i, last + i + 1, 0, i + 1, i); } const o = new T3.BufferGeometry(); o.setAttribute('position', new T3.Float32BufferAttribute(p, 3)); o.setAttribute('uv', new T3.Float32BufferAttribute(u, 2)); o.setIndex(ix); o.computeVertexNormals(); return o; };
     const W = z => { const a = Math.abs(z); return [-4.35 - Math.max(0, a - 4.8) * .06, 4.42 + a * .018, z, a < 4.8 ? 2.6 : lerp(2.6, 1.45, (a - 4.8) / 7.6)]; };
-    b.add('steel', loft([-12.45, -12.2, -9, -4.8, 0, 4.8, 9, 12.2, 12.45].map(z => { const s = W(z); if (Math.abs(z) > 12.3) { s[3] *= .55; s[0] -= .3; s[4] = .4; } return s; })), '#e6e9ea'); b.add('steel', loft([[-15.9, 8.25, -3.7, .8], [-15.6, 8.25, -3.4, 1.15], [-15.2, 8.25, 0, 1.75], [-15.6, 8.25, 3.4, 1.15], [-15.9, 8.25, 3.7, .8]]), '#e6e9ea');
-    b.add('steel', loft([[-11.4, 4.2, 0, 4.6, .55], [-13.0, 5.4, 0, 3.5, .7], [-14.7, 8.0, 0, 2.5, .8], [-14.9, 8.4, 0, 2.2, .8]], true), '#0e5b63'); b.add('steel', loft([[-15.62, 8.42, 0, .5, 1.2], [-15.2, 8.5, 0, 1.0, .4]], true), '#c0451f');
+    b.add('skin', loft([-12.45, -12.2, -9, -4.8, 0, 4.8, 9, 12.2, 12.45].map(z => { const s = W(z); if (Math.abs(z) > 12.3) { s[3] *= .55; s[0] -= .3; s[4] = .4; } return s; })), '#e6e9ea'); b.add('skin', loft([[-15.9, 8.25, -3.7, .8], [-15.6, 8.25, -3.4, 1.15], [-15.2, 8.25, 0, 1.75], [-15.6, 8.25, 3.4, 1.15], [-15.9, 8.25, 3.7, .8]]), '#e6e9ea');
+    b.add('skin', loft([[-11.4, 4.2, 0, 4.6, .55], [-13.0, 5.4, 0, 3.5, .7], [-14.7, 8.0, 0, 2.5, .8], [-14.9, 8.4, 0, 2.2, .8]], true), '#0e5b63'); b.add('skin', loft([[-15.62, 8.42, 0, .5, 1.2], [-15.2, 8.5, 0, 1.0, .4]], true), '#c0451f');
     const pod = (() => { const pr = [[-8.3, .06], [-7.6, .30], [-6.2, .52], [-4.4, .60], [-3.3, .56], [-2.9, .44], [-2.82, .36]], na = 28, p = [], u = [], ix = []; pr.forEach(([x, q]) => { for (let j = 0; j <= na; j++) { const a = j / na * TAU; p.push(x, Math.cos(a) * q * 1.08 - (x < -6 ? -.12 : 0), Math.sin(a) * q); u.push(x / 2.6, j / na * 1.4); } }); for (let i = 0; i < pr.length - 1; i++) for (let j = 0; j < na; j++) { const a = i * (na + 1) + j, d = a + na + 1; ix.push(a, a + 1, d, a + 1, d + 1, d); } const o = new T3.BufferGeometry(); o.setAttribute('position', new T3.Float32BufferAttribute(p, 3)); o.setAttribute('uv', new T3.Float32BufferAttribute(u, 2)); o.setIndex(ix.reverse()); o.computeVertexNormals(); return o; })();
-    for (const k of [-1, 1]) { b.add('steel', pod, '#e6e9ea', 0, 4.12, k * 4.05); b.add('black', new T3.TorusGeometry(.25, .07, 8, 20).rotateY(Math.PI / 2), '#1a1c1f', -2.95, 3.78, k * 4.05, { s: [1, .7, 1.4] }); b.box('steel', -5.6, 2.35, k * 1.5, 3.6, .9, .7, '#d5d9da', { edge: .25 }); }
+    for (const k of [-1, 1]) { b.add('skin', pod, '#e6e9ea', 0, 4.12, k * 4.05); b.add('black', new T3.TorusGeometry(.25, .07, 8, 20).rotateY(Math.PI / 2), '#1a1c1f', -2.95, 3.78, k * 4.05, { s: [1, .7, 1.4] }); b.box('skin', -5.6, 2.35, k * 1.5, 3.6, .9, .7, '#d5d9da', { edge: .25 }); }
     // Windows with a soft cabin light, the cockpit, the door
     const onSkin = (geo, x, y, k, out) => { const a = Math.asin((y - cy) / R), h = geo.clone(); if (k < 0) h.rotateY(Math.PI); h.translate(x, 0, k * (R + out)); h.applyMatrix4(new T3.Matrix4().makeTranslation(0, cy, 0).multiply(new T3.Matrix4().makeRotationX(k > 0 ? -a : a))); return h; };
     const round = (w, h, q) => { const o = new T3.BoxGeometry(w, h, .012, 10, 10, 1), p = o.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i); const ex = Math.abs(x) - (w / 2 - q), ey = Math.abs(y) - (h / 2 - q); if (ex > 0 && ey > 0) { const l = Math.hypot(ex, ey), m = Math.max(ex, ey) / l; x = Math.sign(x) * (w / 2 - q + ex * m); y = Math.sign(y) * (h / 2 - q + ey * m); } p.setXY(i, x, y); } o.computeVertexNormals(); return o; };
@@ -210,7 +211,7 @@
   /* ================================================= Dubai ================================================= */
   function dubai(scene, tex, mats, q, carFile) {
     const set = new T3.Group(); scene.add(set); set.visible = false; const near = new Kit(), r = rng(23), answers = [], hide = [], lamps = [];
-    const answer = (x, run, speed) => { answers.push({ x, run, k: 0, speed: speed || 7 }); run(0); };
+    const answer = (x, run, speed, sound, gain) => { answers.push({ x, run, k: 0, speed: speed || 7, sound, gain: gain || .4 }); run(0); };
     const P0 = 63.4, P1 = 76.6;
 
     /* Ground: a wet promenade, a road, and the pit where the road is open */
@@ -240,14 +241,14 @@
     const fronds = [], palm = (x, z, h) => {
       const lean = (r() - .5) * .9; let p = [x, 0, z]; for (let i = 0; i < 12; i++) { const t = (i + 1) / 12, n = [x + lean * t * t, h * t, z]; near.tube('bark', p, n, .24 - t * .07 + (i % 2) * .012, .225 - t * .07, '#a89a86', 12); p = n; } near.box('concrete', x, .18, z, 1.5, .4, 1.5, '#8d867d', { edge: .04 }); near.box('light', x + .62, .42, z + .62, .12, .05, .12, hot('#ffb060', 8)); fronds.push([p, h]);
     };
-    [[27.6, -6.4, 7.6], [36.2, -6.2, 6.6], [38.6, -7, 7.6], [51.5, -5.6, 7], [57.4, -6.8, 7.8], [66.4, -6.2, 7], [71.2, -6.9, 7.6], [88, -6.2, 7.2], [92.6, -6.9, 6.8], [99, -6, 7.4], [108, -6.6, 7], [-8, -6.6, 7.2], [44, 16.6, 8], [58, 16.4, 7.4], [84, 16.6, 8], [98, 16.4, 7.6]].forEach(p => palm(...p));
+    [[27.6, -6.4, 7.6], [36.2, -6.2, 6.6], [38.6, -7, 7.6], [51.5, -5.6, 7], [57.4, -6.8, 7.8], [66.4, -6.2, 7], [71.2, -6.9, 7.6], [90, -6.2, 7.2], [92.6, -6.9, 6.8], [99, -6, 7.4], [108, -6.6, 7], [-8, -6.6, 7.2], [44, 16.6, 8], [58, 16.4, 7.4], [84, 16.6, 8], [98, 16.4, 7.6]].forEach(p => palm(...p));
     {
       const p = [], n = [], u = [], c = [], ix = []; for (const [t, h] of fronds) for (let k = 0; k < 24; k++) { const a = k * 2.4 + r() * .3, el = 1.15 - k / 24 * 1.75, len = 2.5 + r() * .7, w = .62, dx = Math.cos(a), dz = Math.sin(a), st = p.length / 3, sh = .5 + .5 * (1 - k / 24); for (let i = 0; i <= 6; i++) { const f = i / 6, e = el - f * 1.35, y = Math.sin(el) * f * len * .85 - f * f * len * .62, out = f * len * (Math.cos(el * .8)) * (1 - f * .12); for (const s of [-1, 0, 1]) { p.push(t[0] + dx * out - dz * s * w, t[1] + y - Math.abs(s) * .24 * (1 - f * .3), t[2] + dz * out + dx * s * w); n.push(-dx * Math.sin(e) * .6 - dz * s * .4, .8, -dz * Math.sin(e) * .6 + dx * s * .4); u.push(.01 + f * .97, .5 + s * .49); c.push(sh, sh, sh); } } for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) { const b = st + i * 3 + j; ix.push(b, b + 3, b + 1, b + 1, b + 3, b + 4); } }
       const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T3.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new T3.Float32BufferAttribute(u, 2)); g.setAttribute('color', new T3.Float32BufferAttribute(c, 3)); g.setIndex(ix); const m = new T3.Mesh(g, K.foliage(tex.frond, { sway: .05, glow: .3, cut: .4 })); m.castShadow = true; set.add(m);
     }
-    const B = M.BENCH_X, lamp = (x, z, side) => { const h = 6.2, ax = 1.5 * side; near.tube('steel', [x, 0, z], [x, h, z], .10, .06, '#33383d', 12); near.box('steel', x, .22, z, .34, .44, .34, '#33383d', { edge: .04 }); near.tube('steel', [x, h - .05, z], [x, h + .12, z + ax], .045, .04, '#33383d'); near.box('steel', x, h + .10, z + ax + .12 * side, .3, .07, .8, '#33383d', { edge: .02 }); near.box('light', x, h + .058, z + ax + .12 * side, .22, .02, .62, hot('#ffc98f', 16)); const c = K.beam(.18, 2.5, h, '#ffb878', .10); c.position.set(x, h + .02, z + ax + .12 * side); set.add(c); lamps.push([x, h - .1, z + ax + .12 * side]); };
+    const B = M.BENCH_X, lamp = (x, z, side) => { const h = 6.2, ax = 1.5 * side; near.tube('steel', [x, 0, z], [x, h, z], .10, .06, '#33383d', 12); near.box('steel', x, .22, z, .34, .44, .34, '#33383d', { edge: .04 }); near.tube('steel', [x, h - .05, z], [x, h + .12, z + ax], .045, .04, '#33383d'); near.box('steel', x, h + .10, z + ax + .12 * side, .3, .07, .8, '#33383d', { edge: .02 }); near.box('light', x, h + .058, z + ax + .12 * side, .22, .02, .62, hot('#ffe0bd', 16)); const c = K.beam(.18, 2.5, h, '#ffdcb4', .085); c.position.set(x, h + .02, z + ax + .12 * side); set.add(c); lamps.push([x, h - .1, z + ax + .12 * side]); };
     [[-6, -7.9], [9.5, -8.1], [27, -8], [39.6, -8], [52.8, -8], [66, -8], [B - 3.4, -8], [90, -8], [104, -8]].forEach(p => lamp(p[0], p[1], 1)); [[2, 14.6], [18, 14.6], [34, 14.6], [50, 14.6], [80, 14.6], [96, 14.6]].forEach(p => lamp(p[0], p[1], -1));
-    stairs(near, 0); for (const [x, z] of [[3.2, -2.3], [13.6, -1.75], [62.4, 2.0], [62.6, 3.6], [77.4, 2.4], [77.6, 4.2]]) cone(near, x, z);
+    stairs(near, 0); for (const [x, z] of [[3.2, -2.3], [13.6, -1.75], [62.4, 2.0], [62.6, 3.6]]) cone(near, x, z);
 
     /* The incident workflow, on the hoarding round a building site */
     const flow = [['Raise and report', 'Safety Officer'], ['Verify the observation', 'Line Manager'], ['Corrective action', 'Responsible Person'], ['Review and approve', 'Line Manager, Manager, HOD']];
@@ -257,7 +258,7 @@
       set.add(at(label(1.96, 1.12, d => { d.fill('#0b1a1f', 0, 0, d.w, d.h); d.fill('#e8e4da', .03, .03, d.w - .06, d.h - .06); d.t(String(i + 1), .1, .36, .30, '#0e5b63', TITLE); d.t(s[0], .1, .70, .27, '#14202a'); d.t(s[1], .1, .97, .205, '#3e4d57'); }, { k: 260, glow: .62, rough: .85 }), x - .02, 1.92, z + .012));
       near.box('steel', x - .02, 2.62, z + .16, 1.2, .05, .10, '#23282c'); near.box('light', x - .02, 2.592, z + .16, 1.1, .012, .06, hot('#ffe2b8', 5));
       const st = new T3.Group(), disc = new T3.Mesh(new T3.CylinderGeometry(.2, .2, .05, 36).rotateX(Math.PI / 2), new T3.MeshStandardMaterial({ color: '#0d3a1f', roughness: .3, emissive: '#1fbf5c', emissiveIntensity: .9 })), tick = label(.36, .36, d => d.stroke('#ffffff', .05, [[.08, .19], [.155, .265], [.285, .1]]), { clear: true, k: 300, glow: 2 }); tick.position.z = .03; st.add(disc, tick); st.position.set(x + .72, 2.22, z + .05); set.add(st);
-      answer(x - .3, k => { st.scale.setScalar(Math.max(.001, k < 1 ? k * (1 + .5 * Math.sin(k * Math.PI)) : 1)); st.rotation.z = (1 - k) * -1.2; });
+      answer(x - .3, k => { st.scale.setScalar(Math.max(.001, k < 1 ? k * (1 + .5 * Math.sin(k * Math.PI)) : 1)); st.rotation.z = (1 - k) * -1.2; }, 7, 'tick', .5);
     });
     for (let f = 0; f < 5; f++) { const y = f * 3; if (f) near.slab('concrete', 4.4, 12.8, y, y + .26, -7.8, -3.5, '#a39c92', { edge: .02 }); if (f < 4) for (let i = 0; i < 4; i++) for (const z of [-7.4, -3.9]) near.box('concrete', 4.8 + i * 2.5, y + 1.5, z, .4, 3, .4, '#b0a99e', { edge: .02 }); if (f && f < 4) for (let i = 0; i < 3; i++) if (r() < .8) near.box('light', 6 + i * 2.5, y + 2.9, -5.6, .5, .05, .08, hot('#fff0d0', 7)); }
     for (let i = 0; i < 26; i++) near.tube('steel:bare', [4.6 + (i % 13) * .66, 12.2, i < 13 ? -7.4 : -3.9], [4.6 + (i % 13) * .66 + (r() - .5) * .1, 13 + r() * .5, i < 13 ? -7.4 : -3.9], .012, .012, '#7a4a30', 5);
@@ -278,13 +279,13 @@
     mods.forEach((m, i) => {
       const x = bx + (i % 3 - 1) * 2.62, y = 6.2 - Math.floor(i / 3) * 1.56; near.box('black', x, y, bz - .16, 2.34, 1.36, .1, '#0a0d10');
       const w = label(2.24, 1.24, d => { const g = d.g.createLinearGradient(0, 0, 0, d.h * d.k); g.addColorStop(0, '#ffe3ae'); g.addColorStop(1, '#e59a4a'); d.g.fillStyle = g; d.g.fillRect(0, 0, d.w * d.k, d.h * d.k); d.fill('rgba(120,60,10,.18)', 0, 1.02, d.w, .22); d.t(m[0], .12, .56, .37, '#1c1408'); d.t(m[1], .12, .90, .26, '#5b2f10'); }, { glow: 1, k: 230, rough: .15 }); at(w, x, y, bz - .1); set.add(w); w.material.color.set('#000');
-      answer(13.6 + i * .78, k => { const f = k > .02 && k < .98 ? (Math.sin(k * 40) > -.2 ? k : .1) : k; w.material.emissiveIntensity = f * .95; w.visible = k > .01; }, 5);
+      answer(13.6 + i * .78, k => { const f = k > .02 && k < .98 ? (Math.sin(k * 40) > -.2 ? k : .1) : k; w.material.emissiveIntensity = f * .95; w.visible = k > .01; }, 5, 'relay', .42);
     });
 
     /* The numbers, on a lit totem */
     const pyl = new T3.Group(); pyl.position.set(30.8, 0, -2.9); pyl.rotation.y = -.12; set.add(pyl); const pb = new Kit(); pb.box('steel', 0, 2.62, -.22, 3.5, 5.24, .40, '#191d20', { edge: .03 }); pb.box('concrete', 0, .08, -.2, 4, .2, 1.0, '#8d867d'); for (const s of [-1.78, 1.78]) pb.box('light', s, 2.62, -.02, .03, 5.2, .03, hot('#ff7a3c', 4)); pb.build(mats, pyl);
     let shown = 0; const big = label(3.3, 1.72, d => { d.fill('#8f2411', 0, 0, d.w, d.h); d.fill('rgba(0,0,0,.18)', 0, 1.3, d.w, .42); d.t(shown + '+', .14, 1.28, 1.18, '#fff6e6', TITLE); d.t('production', d.w - .12, .78, .33, '#fff6e6', SIGN, 'right'); d.t('APIs', d.w - .12, 1.13, .33, '#fff6e6', SIGN, 'right'); }, { glow: 1.15, rough: .2 }); at(big, 0, 4.24, -.012); pyl.add(big);
-    answer(25.2, k => { const n = Math.round(88 * k); if (n !== shown) { shown = n; big.redraw(); } }, 1.6);
+    answer(25.2, k => { const n = Math.round(88 * k); if (n !== shown) { shown = n; big.redraw(); } }, 1.6, 'board', .4);
     [['8+', 'business modules', ''], ['350 ms', 'approx. to create an', 'incident with 4 to 7 files'], ['1+ year', 'at NAFFCO, 2+ years', 'in production overall']].forEach((n, i) => pyl.add(at(label(3.3, .92, d => { d.fill('#0c2a33', 0, 0, d.w, d.h); d.t(n[0], .13, .63, .48, '#ffc46b'); d.t(n[1], 1.55, n[2] ? .41 : .55, .21, '#f4efe4'); d.t(n[2], 1.55, .69, .21, '#f4efe4'); }, { k: 210, glow: .95, rough: .2 }), 0, 2.86 - i * 1.0, -.012)));
 
     /* Design drawings, hung on a site container */
@@ -301,7 +302,7 @@
           else { s[3].forEach(p => d.stroke('#fff', .024, o(p), true)); s[4].forEach(p => d.stroke('#fff', .018, o(p))); } d.grit(i + 11);
         }, { k: 220, rough: .8, glow: .20 }); m.material.color.set('#fff'); m.geometry.translate(0, -1.3, 0); piv.add(m); const pin = new T3.Mesh(new T3.CylinderGeometry(.05, .05, 2.5, 14).rotateZ(Math.PI / 2), mats.chrome); pin.geometry.setAttribute('color', new T3.Float32BufferAttribute(new Float32Array(pin.geometry.attributes.position.count * 3).fill(1), 3)); pin.castShadow = true; piv.add(pin);
         near.box('steel', x, 3.52, -2.86, 1.5, .06, .12, '#1d2225'); near.box('light', x, 3.485, -2.86, 1.4, .015, .08, hot('#fff0d4', 6)); near.tube('steel', [x, 3.52, -3.3], [x, 3.52, -2.86], .02, .02, '#1d2225', 6);
-        answer(39 + i * 1.7, k => { m.scale.y = Math.max(.02, smooth(k)); }, 2.6);
+        answer(39 + i * 1.7, k => { m.scale.y = Math.max(.02, smooth(k)); }, 2.6, 'paper', .5);
       });
 
     /* Near-miss routing on overhead road signs */

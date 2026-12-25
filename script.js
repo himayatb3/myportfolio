@@ -23,7 +23,7 @@
     if (film) film.stop();
     film = null;
     if (resume.open) resume.close();
-    root.classList.remove('js', 'dusk', 'playing'); document.querySelector('.story').style.height = '';
+    root.classList.remove('js', 'dusk', 'playing', 'high', 'ending'); if (window.Sound && window.Sound.on) window.Sound.toggle(false); document.querySelector('.story').style.height = '';
     if (here) here.scrollIntoView();
   }
   if (!root.classList.contains('js') && window.canPlayFilm && window.scrollY < 40) root.classList.add('js');   // scripts arrived late
@@ -69,6 +69,15 @@
   document.querySelectorAll('[data-chapter-jump]').forEach(el => el.addEventListener('click', e => { e.preventDefault(); goTo(+el.dataset.chapterJump || 0); }));
   document.querySelectorAll('[data-skip]').forEach(el => el.addEventListener('click', () => goTo(chapters.length - 1)));
 
+  /* ---------- Sound ---------- */
+  const horns = [...document.querySelectorAll('[data-sound]')]; if (!window.Sound) horns.forEach(b => b.remove());
+  horns.forEach(b => b.addEventListener('click', async () => {
+    const want = !window.Sound.on, say = b.querySelector('span'), was = say.textContent; horns.forEach(k => k.setAttribute('aria-pressed', want));
+    if (want) say.textContent = 'Loading sound';
+    try { await window.Sound.toggle(want); } catch (e) { horns.forEach(k => k.setAttribute('aria-pressed', 'false')); say.textContent = 'Sound can’t play here'; return; }
+    say.textContent = was === 'Loading sound' ? 'Sound' : was; const l = document.querySelector('.listen span'); l.textContent = want ? 'Sound is on' : 'Walk with sound';
+  }, on));
+
   let kept = progress();
   function onScroll() {
     const p = kept = progress();
@@ -78,7 +87,7 @@
     cue.classList.toggle('gone', window.scrollY > 30);
     if (now !== active) {
       active = now;
-      label.textContent = chapters[now].title;
+      label.textContent = chapters[now].title; root.classList.toggle('high', chapters[now].el.classList.contains('s-layers'));
       marks.forEach((m, k) => m.classList.toggle('current', k === now));
     }
   }

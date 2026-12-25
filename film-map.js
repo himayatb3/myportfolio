@@ -30,6 +30,15 @@
   const smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
   const lerp = (a, b, t) => a + (b - a) * t;
 
+  // Pace. He slows at each of these points, where there is something to read, and moves faster in between.
+  const PAUSES = [0, .088, .163, BOARD], WORK = [LAND, .385, .475, .545, .632, .722, .812, SIT], EASE = .6;
+  function paced(p) {
+    for (const row of [PAUSES, WORK]) for (let i = 0; i < row.length - 1; i++) if (p >= row[i] && p <= row[i + 1]) { const l = row[i + 1] - row[i], t = (p - row[i]) / l; return row[i] + l * (t - EASE / (2 * Math.PI) * Math.sin(2 * Math.PI * t)); }
+    return p;
+  }
+  // How far he turns his head towards the work beside him, 0 to 1
+  const gazeAt = p => { let g = 0; for (const a of [.163, .385, .475, .545, .632, .812]) g = Math.max(g, Math.exp(-Math.pow((p - a) / .017, 2))); return g; };
+
   function stateAt(p, direction) {
     p = clamp(p, 0, 1);
     const set = p < BOARD ? 'kashmir' : p < LAND ? 'flight' : 'dubai';
@@ -37,13 +46,13 @@
     const facing = pose === 'walk' && direction < 0 ? -1 : 1;
     let walked, x, z, heading;                          // heading: 0 looks along the path, 90 looks away from the viewer
     if (p < LAND) {
-      walked = KASHMIR * clamp(p / BOARD, 0, 1);
+      walked = KASHMIR * clamp(paced(p) / BOARD, 0, 1);
       const a = clamp((walked - (DOOR_X - START_X - BEND)) / BEND, 0, Math.PI / 2);
       x = Math.min(START_X + walked, DOOR_X - BEND) + BEND * Math.sin(a);
       z = -BEND * (1 - Math.cos(a)) - Math.max(0, walked - (DOOR_X - START_X - BEND + ARC));
       heading = a * 180 / Math.PI;
     } else {
-      walked = DUBAI * clamp((p - LAND) / (SIT - LAND), 0, 1);
+      walked = DUBAI * clamp((paced(p) - LAND) / (SIT - LAND), 0, 1);
       const s = walked - (TO_DOOR - BEND), a = clamp(s / BEND, 0, Math.PI / 2);
       z = Math.min(0, s) - BEND * (1 - Math.sin(a));
       x = BEND * (1 - Math.cos(a)) + Math.max(0, s - ARC);
@@ -85,8 +94,8 @@
     [0.070, 0, -5.3, 2, .8, 3, 1.36, -.4, 40],     // straight behind him, through the university gate
     [0.100, 0, -5, 1.8, .8, 3, 1.24, -.5, 40],
     [0.122, 0, -4.4, 1.4, 3, 3, 1.27, -1, 38],      // close and low: his back, the mountains ahead
-    [0.145, 0, -4.4, 2.1, 4.8, 2.6, 1.7, -1.8, 38],
-    [0.180, 0, -4.8, 2.1, 5.6, 2.2, 1.8, -2, 40],     // along the signposts
+    [0.145, 0, -4.4, 1.6, 4.8, 2.6, 1.4, -1.8, 38],
+    [0.180, 0, -4.8, 1.5, 5.6, 2.2, 1.35, -2, 40],     // along the signposts
     [0.206, 0, -5.2, 2.6, 7, 2, 2.2, -4, 42],         // the aeroplane comes into view
     [0.219, 1, -1.6, 2.7, 8.6, .6, 2.6, 0, 42],       // behind him as he climbs the steps
     [0.233, 1, 13, 3, 17, -1, 2.9, 0, 42],
@@ -98,8 +107,8 @@
     [0.317, 1, -6.4, 2.4, 11, 0, 2.3, 0, 42],
     [0.334, 0, -6.3, 1.9, 1.6, -.4, 1.6, -1.7, 40],       // beside the steps as he comes down
     [0.356, 0, -4.8, 1.95, 4.7, 2.4, 1.65, -2.2, 40], // follows him along the hoarding
-    [0.392, 0, -3.9, 1.7, 5, 1.9, 1.65, -2.5, 40],
-    [0.424, 0, -4.6, 2.1, 5.2, 2.6, 1.8, -2.6, 40],
+    [0.392, 0, -3.9, 1.5, 5, 1.9, 1.42, -2.5, 40],
+    [0.424, 0, -4.4, 1.5, 5.4, 2.4, 1.36, -2.6, 40],
     [0.452, 0, -5.4, 4.6, 14, 4.6, 2.6, -4, 38],      // rises to see the eConnect building
     [0.490, 0, -4.4, 2.9, 13, .4, 2.7, -4, 38],
     [0.522, 0, -5.2, 1.5, 7, 3, 2.3, -2.2, 40],
@@ -115,8 +124,9 @@
     [0.850, 0, -3.8, 2.3, 8.4, .8, 1.1, -.5, 38],
     [0.874, 0, .6, 2, 6, .1, 1.1, -.8, 38],           // comes round behind the bench as he sits
     [0.904, 0, 3.1, 1.5, 3.3, -.3, 1.1, -1.2, 40],    // close over his shoulder
-    [0.938, 0, 2.3, 2, 5.6, -.3, 1.4, -5, 42],        // the skyline across the creek
-    [1.000, 0, 1.5, 2.9, 9.6, .7, 2.0, -14, 42]         // pulls back: him, his car, the city
+    [0.926, 0, 2.2, 1.7, 6.6, .3, 2.6, -8, 44],       // looks up: the drones are rising over the creek
+    [0.950, 0, 2.5, 1.75, 9, 1.6, 4.3, -14, 46],
+    [1.000, 0, 3.0, 1.9, 11.2, 2.3, 5.1, -14, 46]       // pulls back: him, his car, the city, his name in the sky
   ];
 
   // Smooth curve through the rows. It never overshoots a row.
@@ -142,5 +152,5 @@
     return o;
   }
 
-  return { stateAt, planeAt, shotAt, gaitAt, groundAt, clamp, smooth, lerp, BOARD, SWAP, LAND, SIT, KASHMIR, DUBAI, DOOR_X, BENCH_X, PLANE_Z, FLOOR };
+  return { stateAt, paced, gazeAt, planeAt, shotAt, gaitAt, groundAt, clamp, smooth, lerp, BOARD, SWAP, LAND, SIT, KASHMIR, DUBAI, DOOR_X, BENCH_X, PLANE_Z, FLOOR };
 });

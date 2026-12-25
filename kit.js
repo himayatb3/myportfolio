@@ -30,6 +30,10 @@
     float n21(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
     float fbm(vec2 p){return n21(p)*.5+n21(p*2.03+7.)*.27+n21(p*4.1+3.)*.15+n21(p*8.3)*.08;}`;
 
+  // Rings where drops of rain land in a puddle
+  const RIPPLE = `
+    vec2 ripples(vec2 p,float t){ vec2 o=vec2(0.); for(int k=0;k<2;k++){ vec2 q=p*(k==0?1.7:2.6)+float(k)*17.3; vec2 c=floor(q); float s=h21(c+floor(t*.9+h21(c+3.7))*1.37), a=fract(t*.9+h21(c+3.7)); vec2 m=vec2(.3)+.4*vec2(s,fract(s*57.3)); vec2 d=fract(q)-m; float l=length(d), w=sin((l-a*.42)*78.)*exp(-pow((l-a*.42)*16.,2.))*(1.-a)*step(s,.62); o+=d/max(l,.01)*w; } return o*.34; }`;
+
   /* ---------- Surfaces ---------- */
   // Each surface has a colour picture and a second picture: surface direction in red and green, roughness in blue.
   const TILE = { asphalt: 3.4, paving: 2.4, concrete: 3, wood: 1.6, stone: 2.2, plaster: 3, steel: 2.6, rock: 2.6, grass: 2.4, bark: 1 };
@@ -46,13 +50,13 @@
           q=instanceMatrix*q;
         #endif
         vW=(modelMatrix*q).xyz; }`);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; uniform float rk,wetK,pud,wetness,mirrorOn; uniform sampler2D mirror; uniform mat4 mirrorM; float wet=0., pool=0.;` + NOISE)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; uniform float rk,wetK,pud,wetness,mirrorOn; uniform sampler2D mirror; uniform mat4 mirrorM; float wet=0., pool=0.; uniform float time;` + NOISE + RIPPLE)
         .replace('#include <map_fragment>', `
           #include <map_fragment>
           ${o.far === false ? '' : 'diffuseColor.rgb*=.72+.56*texture2D(map,vMapUv*.173+.31).g/max(.12,texture2D(map,vMapUv*.173+.31,6.).g);'}
           ${o.wet ? `{ float n=fbm(vW.xz*vec2(.42,.62)); pool=smoothstep(1.-pud,1.-pud+.13,n+.18)*wetness; wet=wetK*wetness; pool*=wetK; diffuseColor.rgb*=mix(1.,.60,max(wet*.8,pool)); }` : ''}`)
         .replace('#include <roughnessmap_fragment>', `float roughnessFactor=clamp(rk*texture2D(normalMap,vNormalMapUv).z*1.25,.04,1.); ${o.wet ? 'roughnessFactor=mix(mix(roughnessFactor,roughnessFactor*.42,wet),.05,pool);' : ''}`)
-        .replace('#include <normal_fragment_maps>', `{ vec3 q=texture2D(normalMap,vNormalMapUv).xyz; vec2 t=(q.xy*2.-1.)*normalScale*(1.-pool*.94); normal=normalize(tbn*vec3(t,1.)); }`)
+        .replace('#include <normal_fragment_maps>', `{ vec3 q=texture2D(normalMap,vNormalMapUv).xyz; vec2 t=(q.xy*2.-1.)*normalScale*(1.-pool*.94); ${o.wet ? 'if(pool>.02&&length(vViewPosition)<16.) t+=ripples(vW.xz,time)*pool*wetness*smoothstep(16.,6.,length(vViewPosition));' : ''} normal=normalize(tbn*vec3(t,1.)); }`)
         .replace('#include <opaque_fragment>', o.wet ? `
           if(mirrorOn>.5&&vW.y>-.2){ vec3 V=normalize(cameraPosition-vW), Nw=normalize(normal*mat3(viewMatrix)); vec4 q=mirrorM*vec4(vW,1.); vec2 st=q.xy/q.w+Nw.xz*vec2(.06,.10)*(1.-pool*.8);
             float up=clamp(dot(V,Nw),0.,1.), F=.028+.972*pow(1.-up,5.), k=max(pool,wet*.62), lod=mix(4.2,.6,pool);
@@ -120,7 +124,7 @@
   }
 
   /* ---------- Lettering ---------- */
-  const labels = [], SIGN = "600 {}px 'Barlow Condensed','Arial Narrow',Arial,sans-serif", TITLE = "400 {}px Rakkas,Georgia,serif";
+  const labels = [], SIGN = "600 {}px 'Barlow Condensed','Arial Narrow',Arial,sans-serif", TITLE = "600 {}px 'Barlow Condensed','Arial Narrow',Arial,sans-serif";
   // glow: light the sign gives off. rough and metal describe its face.
   function label(w, h, draw, o) {
     o = o || {}; const k = o.k || 180, cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(h * k);

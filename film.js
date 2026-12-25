@@ -5,12 +5,12 @@
 (function () {
   'use strict';
   const M = window.FilmMap, K = window.Kit;
-  const { lerp, clamp, smooth } = M;
+  const { lerp, clamp, smooth } = M, Sound = window.Sound || { hit() {}, frame() {} };   // the film also plays without its soundtrack
 
   /* ---------- Loading ---------- */
-  const PICTURES = { srinagar: 'srinagar', srinagarSky: 'srinagar_sky', clouds: 'clouds', dubai: 'dubai', dubaiSky: 'dubai_sky', knit: 'knit', leather: 'leather', water: 'water', leaves: 'leaves', tuft: 'tuft', frond: 'frond', mist: 'mist' };
+  const PICTURES = { srinagar: 'srinagar', srinagarSky: 'srinagar_sky', clouds: 'clouds', dubai: 'dubai', dubaiSky: 'dubai_sky', knit: 'knit', leather: 'leather', water: 'water', leaves: 'leaves', tuft: 'tuft', frond: 'frond', mist: 'mist', leaf: 'leaf', page: 'page' };
   for (const n of ['asphalt', 'paving', 'concrete', 'wood', 'stone', 'plaster', 'steel', 'rock', 'grass', 'bark']) { PICTURES[n + '_c'] = n + '_c'; PICTURES[n + '_n'] = n + '_n'; }
-  const COLOUR = /(_c|leaves|tuft|frond)$/, STILL = /^(srinagar|clouds|dubai)/;
+  const COLOUR = /(_c|leaves|leaf|page|tuft|frond)$/, STILL = /^(srinagar|clouds|dubai)/;
   async function load(onProgress) {
     const THREE = window.THREE, jobs = [], got = { tex: {} }; let done = 0;
     const step = p => { jobs.push(p.then(v => { onProgress(++done / jobs.length); return v; })); };
@@ -20,7 +20,7 @@
     for (const k of Object.keys(PICTURES)) step((async () => {
       const blob = await (await get('assets/' + PICTURES[k] + '.webp')).blob(), pic = await createImageBitmap(blob, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
       const t = new THREE.Texture(pic); t.flipY = false; t.generateMipmaps = !STILL.test(k); t.minFilter = t.generateMipmaps ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.colorSpace = COLOUR.test(k) ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-      t.wrapS = STILL.test(k) ? THREE.RepeatWrapping : THREE.RepeatWrapping; t.wrapT = STILL.test(k) || /leaves|tuft|frond|mist/.test(k) ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; if (/leaves|tuft|frond|mist/.test(k)) t.wrapS = THREE.ClampToEdgeWrapping; t.anisotropy = STILL.test(k) ? 1 : 8; t.needsUpdate = true; got.tex[k] = t;
+      t.wrapS = STILL.test(k) ? THREE.RepeatWrapping : THREE.RepeatWrapping; t.wrapT = STILL.test(k) || /leaves|leaf|page|tuft|frond|mist/.test(k) ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; if (/leaves|leaf|page|tuft|frond|mist/.test(k)) t.wrapS = THREE.ClampToEdgeWrapping; t.anisotropy = STILL.test(k) ? 1 : 8; t.needsUpdate = true; got.tex[k] = t;
     })());
     await Promise.all(jobs); return got;
   }
@@ -28,10 +28,10 @@
   /* ---------- Light and air, place by place ---------- */
   const sunAt = (az, el) => { const a = az * Math.PI / 180, e = el * Math.PI / 180; return [Math.cos(a) * Math.cos(e), Math.sin(e), -Math.sin(a) * Math.cos(e)]; };
   const MOODS = {
-    kashmir: { sun: '#ffb468', pow: 6.4, dir: sunAt(148, 13), env: 1.0, near: '#7f95a6', far: '#f0c795', dens: .0011, low: .0075, top: 3.2, exp: 1.5, bloom: .5, warm: .25 },
+    kashmir: { sun: '#ffc78c', pow: 6.4, dir: sunAt(148, 13), env: 1.0, near: '#8ea3b2', far: '#ffd9a4', dens: .0010, low: .0062, top: 3.2, exp: 1.85, bloom: .55, warm: .35 },
     clouds: { sun: '#ffc48a', pow: 6.6, dir: sunAt(70, 12), env: 1.0, near: '#c3cbd2', far: '#ffe2bd', dens: .0004, low: 0, top: 9, exp: 1.2, bloom: .5, warm: .1 },
-    dubai: { sun: '#8fa8d8', pow: .55, dir: sunAt(110, 48), env: 1.0, near: '#2a2f3d', far: '#7a5348', dens: .0016, low: .006, top: 5, exp: 1.25, bloom: 1.0, warm: 0 },
-    night: { sun: '#8fa8d8', pow: .6, dir: sunAt(110, 48), env: 1.05, near: '#222838', far: '#6e4a42', dens: .0016, low: .006, top: 5, exp: 1.3, bloom: 1.05, warm: 0 }
+    dubai: { sun: '#b4c8f4', pow: 1.7, dir: sunAt(232, 42), env: 1.15, near: '#2a2f3d', far: '#7a5348', dens: .0016, low: .006, top: 5, exp: 1.25, bloom: 1.0, warm: 0 },
+    night: { sun: '#b4c8f4', pow: 1.7, dir: sunAt(232, 42), env: 1.15, near: '#222838', far: '#6e4a42', dens: .0016, low: .006, top: 5, exp: 1.3, bloom: 1.05, warm: 0 }
   };
 
   // The far world: mountains, clouds and skyline, rendered beforehand and wrapped round the camera
@@ -86,8 +86,10 @@
     const sun = new THREE.DirectionalLight('#fff', 3); sun.castShadow = true; const sm = small ? 1024 : 2048; sun.shadow.mapSize.set(sm, sm); sun.shadow.bias = -.0004; sun.shadow.normalBias = .025; sun.shadow.radius = 2.5;
     const REACH = small ? 11 : 15; Object.assign(sun.shadow.camera, { left: -REACH, right: REACH, top: REACH, bottom: -REACH, near: 1, far: 90 }); scene.add(sun, sun.target);
     // Street lamps and signs: only the nearest few are switched on, fading in and out with distance
-    const spots = D.lamps.map(([x, y, z]) => ({ x, y, z, c: '#ffc08a', k: 58, d: 15 })).concat([[5.3, 2.5, .4, '#dfeef2', 8], [9.6, 2.5, .4, '#dfeef2', 8], [21.6, 3.4, -1.9, '#ffc98a', 22], [30.6, 3.6, -1.2, '#ff8a55', 20], [41.4, 3, -2, '#fff0d4', 10], [47, 3, -2, '#fff0d4', 10], [54.6, 5.6, .4, '#e8f4ff', 9], [70, -.4, 10, '#fff1d6', 60], [81.9, .6, -2.2, '#ff3a1c', 2.5], [M.BENCH_X, .25, 1.0, '#ffb060', 1.2]].map(([x, y, z, c, k]) => ({ x, y, z, c, k, d: 10 })));
+    const spots = D.lamps.map(([x, y, z]) => ({ x, y, z, c: '#ffd6ac', k: 46, d: 15 })).concat([[5.3, 2.5, .4, '#dfeef2', 8], [9.6, 2.5, .4, '#dfeef2', 8], [21.6, 3.4, -1.9, '#ffc98a', 22], [30.6, 3.6, -1.2, '#ff8a55', 20], [41.4, 3, -2, '#fff0d4', 10], [47, 3, -2, '#fff0d4', 10], [54.6, 5.6, .4, '#e8f4ff', 9], [70, -.4, 10, '#fff1d6', 60], [81.9, .6, -2.2, '#ff3a1c', 2.5], [M.BENCH_X, .25, 1.0, '#ffb060', 1.2]].map(([x, y, z, c, k]) => ({ x, y, z, c, k, d: 10 })));
     const pool = Array.from({ length: small ? 3 : 6 }, () => { const l = new THREE.PointLight('#fff', 0, 18, 2); scene.add(l); return l; });
+    const show = window.Finale.drones(scene, small), hero = window.Finale.leaf(scene, got.tex), drizzle = window.Finale.rain(small); scene.add(drizzle);
+    const radar = document.querySelector('.radar') ? window.Radar.mount(document.querySelector('.radar canvas'), document.querySelector('.radar p')) : null;
     const lap = new THREE.PointLight('#a9d4ff', 0, 1.6, 2); scene.add(lap);
 
     // Every surface goes through the same air
@@ -122,7 +124,7 @@
     const scrub = ST.create({ trigger: '.story', start: 'top top', end: 'bottom bottom' });
 
     /* ---------- Size and quality ---------- */
-    let W = 1, H = 1, wide = true, reach = 1;
+    let filming = false; let W = 1, H = 1, wide = true, reach = 1;
     // Each step gives something up: sharpness first, then depth of field, occlusion, reflections, shadows
     const dpr = Math.min(window.devicePixelRatio || 1, small ? 1.5 : 1.75), STEPS = small ? [{ r: dpr }, { r: 1 }, { r: .8 }, { r: .7, mirror: 2 }, { r: .55, mirror: 2, flat: 1 }] : [{ r: dpr }, { r: Math.min(dpr, 1.25) }, { r: 1 }, { r: 1, dof: 0 }, { r: .85, dof: 0, ao: 0 }, { r: .7, dof: 0, ao: 0, mirror: 2 }, { r: .55, dof: 0, ao: 0, mirror: 2, flat: 1 }];
     let q = 0, slow = 0, counted = 0, frame = 0;
@@ -146,7 +148,7 @@
     /* ---------- Draw ---------- */
     let lastP = -1, dir = 1, amp = 0, idle = 1, ready = false;
     let play = 0, speed = 0;                            // where the film is, and how fast it is moving
-    let turned = null, spin = 0, backed = 0, steps = null, stepSet = '', ground = 0, headTurn = 0;
+    let turned = null, spin = 0, backed = 0, steps = null, stepSet = '', ground = 0, headTurn = 0; const planted = {}; let seated = false;
     const base = new THREE.Vector3(), look = new THREE.Vector3(), v = new THREE.Vector3(), f3 = new THREE.Vector3(), headAt = new THREE.Vector3(), c1_ = new THREE.Color(), mouse = { x: 0, y: 0, tx: 0, ty: 0 };
     if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) window.addEventListener('pointermove', e => { mouse.tx = e.clientX / window.innerWidth - .5; mouse.ty = e.clientY / window.innerHeight - .5; }, { passive: true });
     const bump = (p, at, w) => smooth(1 - Math.abs(p - at) / w);
@@ -185,28 +187,34 @@
       // Steps come from the distance walked, so a planted foot never slides. Very fast scrolling caps how quickly his legs go.
       const gait = M.gaitAt(s.walked, s.set === 'dubai' ? 'dubai' : 'kashmir'); if (steps === null || hidden || stepSet !== s.set) { steps = gait.phase; ground = gait.phase; stepSet = s.set; }
       let more = Math.abs(gait.phase - ground); ground = gait.phase; more = Math.min(more, secs * 2.6); const shuffle = Math.min(1, spin) * (1 - amp); steps += more + shuffle * secs * 1.2;
+      if (!hidden && (!still || filming)) for (const k of ['L', 'R']) { const n = Math.floor(steps - man.legs[k].from); if (planted[k] !== undefined && n > planted[k] && !sit) { const on = s.z < -1.6 ? 'metal' + n % 3 : (s.set === 'dubai' ? 'wet' : 'gravel') + (n * 2 + (k === 'L' ? 1 : 0)) % 4; Sound.hit(on, .5 * Math.max(amp, shuffle * .6), k === 'L' ? -.12 : .12); } planted[k] = n; }
       const door = s.set === 'dubai' ? 0 : M.DOOR_X, cs = Math.cos(turned * Math.PI / 180), sn = Math.sin(turned * Math.PI / 180), onSteps = s.z < -.6 && !hidden;
-      const typing = sit === 1 && Math.sin(time * .6) > -.45 ? 1 : 0, glance = sit === 1 ? Math.sin(time * .21) * .16 : amp < .5 ? Math.sin(time * .43) * .32 * (1 - amp * 2) : Math.sin(time * .31) * .08; headTurn += (glance - headTurn) * (1 - Math.exp(-secs / .35));
-      if (!hidden) { man.pose({ phase: steps, amp: amp * (1 - sit), stride: gait.stride, sit, time, look: headTurn, typing, shuffle: sit ? 0 : shuffle, high: onSteps ? d => M.groundAt(s.x + cs * d, s.z - sn * d, door) - s.y : undefined }); man.place(s.x, s.y, s.z + (sit ? .30 * sit : 0), turned); }
+      const typing = sit === 1 && p < .905 && Math.sin(time * .6) > -.45 ? 1 : 0, glance = sit === 1 ? Math.sin(time * .21) * .16 : amp < .5 ? Math.sin(time * .43) * .32 * (1 - amp * 2) : Math.sin(time * .31) * .06 + M.gazeAt(p) * .62 * (1 - smooth((Math.abs(turned) - 20) / 30)); headTurn += (glance - headTurn) * (1 - Math.exp(-secs / .35));
+      if (!hidden) { man.pose({ phase: steps, amp: amp * (1 - sit), stride: gait.stride, sit, time, look: headTurn, nod: sit * -.30 * smooth((p - .905) / .03), typing, shuffle: sit ? 0 : shuffle, high: onSteps ? d => M.groundAt(s.x + cs * d, s.z - sn * d, door) - s.y : undefined }); man.place(s.x, s.y, s.z + (sit ? .30 * sit : 0), turned); }
       lap.intensity = 0; if (man.lap.visible) { man.lap.getWorldPosition(v); lap.position.set(v.x - Math.sin(turned / 57.3) * 0 + .0, v.y + .16, v.z + .02); lap.intensity = .22 * sit; }
 
       // Things that answer him
-      if (inDubai) D.answers.forEach(a => { const to = p >= M.LAND && s.x >= a.x ? 1 : 0; if (a.k !== to || !ready) { a.k += clamp(to - a.k, -dt / 1000 * a.speed, dt / 1000 * a.speed); if (Math.abs(a.k - to) < .002) a.k = to; a.run(smooth(a.k)); } });
+      if (inDubai) D.answers.forEach(a => { const to = p >= M.LAND && s.x >= a.x ? 1 : 0; if (to && !a.was && ready && a.sound) Sound.hit(a.sound, a.gain, clamp((a.x - s.x) * .2, -.7, .7)); a.was = to; if (a.k !== to || !ready) { a.k += clamp(to - a.k, -dt / 1000 * a.speed, dt / 1000 * a.speed); if (Math.abs(a.k - to) < .002) a.k = to; a.run(smooth(a.k)); } });
       D.strata.visible = p > .7 && p < .862; D.strata.position.x = clamp(s.x + (wide ? .9 : 0), D.P0 + 2.5, D.P1 - 2.5);
 
+      hero.frame(p, s, time); show.frame(p, dt, wide, H, still && !filming); drizzle.visible = place === 'dubai'; drizzle.material.uniforms.amount.value = 1 - .85 * smooth((p - .87) / .03);
+      if (sit > .9 && !seated && ready) Sound.hit('bench', .55, 0); seated = sit > .9;
+      if (radar) radar.draw(p, s, P, turned, time);
+      Sound.frame(p, P.power, typing, time);
+
       // Camera
-      const shot = M.shotAt(p), f = shot.follow; base.set(lerp(s.x, P.x, f), lerp(0, P.y, f), lerp(0, -5.2, f));
+      const shot = M.shotAt(p), f = shot.follow; base.set(lerp(s.x, P.x, f) - (wide ? 0 : 2.5 * smooth((p - .925) / .025)), lerp(0, P.y, f), lerp(0, -5.2, f));
       look.fromArray(shot.look); v.fromArray(shot.pos).sub(look).multiplyScalar(lerp(reach, 1 + (reach - 1) * .35, Math.max(smooth((p - .9) / .04), 1 - smooth((p - .01) / .03)))).add(look);
-      // A hand holds this camera: it breathes, and dips a little with his steps
-      const w = (1 - f) * (1 - sit * .6), st = steps * Math.PI * 4; v.x += Math.sin(time * .43) * .035 * w; v.y += Math.sin(time * .61 + 1) * .026 * w + Math.sin(st) * .010 * amp * w; look.y += Math.sin(st + .6) * .006 * amp * w; look.z += Math.sin(st / 2) * .008 * amp * w;
-      if (p > .97) { v.x += Math.sin(time * .12) * .9 * smooth((p - .97) / .03); v.y += Math.sin(time * .17) * .12; }
+      // Almost still: text is read from this camera, so it only drifts
+      const w = (1 - f) * (1 - sit * .6); v.x += Math.sin(time * .31) * .014 * w; v.y += Math.sin(time * .43 + 1) * .010 * w;
+      if (p > .97) v.x += Math.sin(time * .12) * .35 * smooth((p - .97) / .03);
       mouse.x += (mouse.tx - mouse.x) * .05; mouse.y += (mouse.ty - mouse.y) * .05;
       cam.position.copy(base).add(v); cam.position.x += mouse.x * .9; cam.position.y -= mouse.y * .5; if (cam.position.y < .4 && (p < .77 || p > .86)) cam.position.y = .4;
       cam.fov = shot.fov + (wide ? 0 : 6); look.add(base); cam.lookAt(look); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
       if (dof) { headAt.set(lerp(s.x, P.x, f), lerp(s.y + 1.2, P.y + 3, f), lerp(s.z, -6.5, f)); const d = cam.position.distanceTo(headAt); dof.cocMaterial.worldFocusDistance = p > .77 && p < .855 ? 13 : d; dof.cocMaterial.worldFocusRange = d * lerp(3.2, 6, f) + 40 * smooth((p - .9) / .06); dof.bokehScale = lerp(1.15, .5, smooth((p - .9) / .06)); }
 
       light(p, place, dt); K.air.time.value = time; if (place === 'kashmir') S.move(time); else if (place === 'dubai') D.move(time);
-      root.classList.toggle('dusk', p > .29);
+      root.classList.toggle('dusk', p > .29); root.classList.toggle('ending', p > .93);
       return { s, place, hidden, sit };
     }
 
@@ -247,7 +255,7 @@
       if (!ready) { ready = true; film.classList.add('ready'); } else if (!still) watch(dt);
     };
     size(); window.addEventListener('resize', size);
-    if (document.fonts) Promise.all(["600 40px 'Barlow Condensed'", '400 40px Rakkas'].map(f => document.fonts.load(f))).then(() => { world.redraw(); man.redraw(); }, () => {});
+    if (document.fonts) Promise.all(["600 40px 'Barlow Condensed'"].map(f => document.fonts.load(f))).then(() => { world.redraw(); man.redraw(); show.relay(); }, () => {});
 
     // Hand every shape, picture and shader to the graphics card now, so nothing stutters when it first comes into view
     if (!still) for (const p of [.31, .27, .9, .75, .1, 0]) { ready = false; pose(p, 0, 16); shoot(p < IN ? 'kashmir' : p < OUT ? 'clouds' : 'dubai', p); } ready = false; turned = steps = null; counted = 0;
@@ -260,7 +268,7 @@
     const api = { chapters, stop };
     // For still pictures while working on the film: draws one frame at p, walking or standing
     if (still) api.still = (p, a, time, view) => { gsap.ticker.remove(tick); amp = a === undefined ? 1 : a; tl.progress(p); turned = steps = null; ready = false; const o = pose(p, time || 3, 16); D.answers.forEach(x => { x.k = o.place === 'dubai' && o.s.x >= x.x ? 1 : 0; x.run(x.k); }); film.classList.add('ready'); if (view) { cam.clearViewOffset(); cam.position.set(...view[0]); cam.fov = view[2] || 40; cam.lookAt(...view[1]); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); if (dof) dof.cocMaterial.worldFocusDistance = Math.hypot(view[0][0] - view[1][0], view[0][1] - view[1][1], view[0][2] - view[1][2]); } shoot(o.place, p); report(o, p); };
-    if (still) api.frame = (p, a, time, dt) => { gsap.ticker.remove(tick); amp = a; tl.progress(p); const o = pose(p, time, dt); ready = true; film.classList.add('ready'); shoot(o.place, p); };
+    if (still) api.frame = (p, a, time, dt) => { filming = true; gsap.ticker.remove(tick); amp = a; tl.progress(p); const o = pose(p, time, dt); ready = true; film.classList.add('ready'); shoot(o.place, p); };
     if (still) Object.assign(api, { scene, cam, gl, world, man, light: sun, composer });
     return api;
   }

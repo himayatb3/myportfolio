@@ -7,7 +7,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const root = path.resolve(import.meta.dirname, '..');
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.webp': 'image/webp' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.webp': 'image/webp', '.m4a': 'audio/mp4' };
 let browser, server, base;
 before(async () => {
   server = http.createServer((q, r) => {
@@ -120,6 +120,8 @@ for (const size of [[390, 844], [360, 640], [844, 390], [1440, 900], [1024, 768]
         for (const e of scene.querySelectorAll('.title,.body,.place,.contact a,.end-actions>*')) {
           const g = document.createRange(); g.selectNodeContents(e);
           for (const q of g.getClientRects()) if (q.width && q.left < r && q.right > l && q.top < b && q.bottom > t) return `${e.className} [${[q.left, q.top, q.right, q.bottom].map(Math.round)}] over [${[l, t, r, b]}]`;
+          const m = document.querySelector('.radar'), c = m.getBoundingClientRect(), shown = !document.documentElement.matches('.high,.ending');
+          if (shown) for (const q of g.getClientRects()) if (q.left < c.right && q.right > c.left && q.top < c.bottom && q.bottom > c.top) return e.className + ' under the map';
           if (e.getBoundingClientRect().right > innerWidth) return e.className + ' too wide';
         }
         return null;
@@ -156,7 +158,7 @@ test('graphics context lost mid-story: readable page, résumé still closes', as
   await page.setViewportSize({ width: 700, height: 900 }); await page.waitForTimeout(300); assert.ok(await readable(page));
   await page.close();
 });
-for (const file of ['world.js', 'man.js', 'kit.js', 'film.js', 'man.bin', 'srinagar.webp']) test(`missing ${file}: readable page and working résumé button`, async () => {
+for (const file of ['world.js', 'man.js', 'kit.js', 'film.js', 'finale.js', 'radar.js', 'leaf.webp', 'man.bin', 'srinagar.webp']) test(`missing ${file}: readable page and working résumé button`, async () => {
   const page = await open(undefined, {}, p => p.route('**/' + file, r => r.abort()));
   assert.ok(await readable(page)); await page.click('.hud-btn'); await page.waitForTimeout(200); assert.ok(await page.evaluate(() => scrollY > 500)); await page.close();
 });
@@ -181,4 +183,26 @@ test('rotating the phone keeps the chapter', async () => {
   const page = await open([390, 844]); await go(page, .56);
   const a = await page.textContent('.hud-num'); await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(1200);
   assert.equal(await page.textContent('.hud-num'), a); await settled(page); await page.close();
+});
+
+test('sound loads only when asked, follows the place, and turns off', async () => {
+  const page = await browser.newPage(), asked = []; page.on('request', r => { if (r.url().includes('/sound/')) asked.push(r.url()); });
+  await page.addInitScript(() => { window.__filmStill = true; }); await page.goto(base); await page.waitForFunction(() => window.__film, null, { timeout: 60000 }); assert.equal(asked.length, 0);
+  await page.click('.listen'); await page.waitForFunction(() => window.Sound.on && document.querySelector('.listen span').textContent !== 'Loading sound', null, { timeout: 20000 });
+  assert.equal(asked.length, 8); assert.equal(await page.getAttribute('.hud .sound', 'aria-pressed'), 'true');
+  const [a, b, c] = await page.evaluate(() => [Sound.levels(.1, 0), Sound.levels(.6, 0), Sound.levels(1, 0)]);
+  assert.ok(a.srinagar > .5 && a.dubai === 0 && b.dubai > .5 && b.srinagar === 0 && c.finale > .5 && c.dubai === 0, JSON.stringify([a, b, c]));
+  await page.click('.hud .sound'); await page.waitForFunction(() => !window.Sound.on); assert.equal(await page.getAttribute('.listen', 'aria-pressed'), 'false'); await page.close();
+});
+test('sound that will not load leaves the film running', async () => {
+  const page = await open(undefined, {}, p => p.route('**/sound/*', r => r.abort())); await page.click('.listen');
+  await page.waitForFunction(() => /play here/.test(document.querySelector('.listen span').textContent), null, { timeout: 8000 });
+  await go(page, .5); assert.equal((await data(page)).set, 'dubai'); assert.deepEqual(page.errors, []); await page.close();
+});
+test('without sound.js the film plays and the sound buttons go', async () => {
+  const page = await open(undefined, {}, p => p.route('**/sound.js', r => r.abort())); await go(page, .5);
+  assert.equal(await page.locator('[data-sound]').count(), 0); assert.equal((await data(page)).set, 'dubai'); await page.close();
+});
+test('the map names the place he is in', async () => {
+  const page = await open(); for (const [p, n] of [[.1, 'Dal Lake, Srinagar'], [.27, 'Srinagar to Dubai'], [.5, 'Dubai Creek']]) { await go(page, p); assert.equal(await page.textContent('.radar p'), n); } await page.close();
 });
