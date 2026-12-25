@@ -3,316 +3,227 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0c0d0b">
-<meta name="description" content="Mohammad Himayat Ullah Bhat — Full Stack Developer in Dubai. ASP.NET Core, Angular and SQL Server. A short story about the systems he builds.">
-<title>Himayat Bhat — Full Stack Developer</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23d5fa52'/%3E%3Ctext x='10' y='44' font-family='Arial' font-weight='bold' font-size='34' fill='%23171916'%3Ehb%3C/text%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<meta name="theme-color" content="#070b11">
+<meta name="description" content="Mohammad Himayat Ullah Bhat, Full Stack Developer in Dubai. ASP.NET Core, Angular and SQL Server.">
+<title>Himayat Bhat, Full Stack Developer in Dubai</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23f6d9b4'/%3E%3Cpath d='M0 52 24 16 40 38 48 28 64 52v12H0z' fill='%231f8a93'/%3E%3Cpath d='M24 16 33 29 26 27 20 31 15 29z' fill='%23fff8ea'/%3E%3Ccircle cx='50' cy='14' r='7' fill='%23b8442c'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 <script>
-  // Story mode only with JS and full motion; otherwise the chapters render as a normal page.
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  // The film needs JS, motion and some room. Without them the chapters are a normal page.
+  window.canPlayFilm = !matchMedia('(prefers-reduced-motion: reduce)').matches && !(innerWidth < 560 && innerHeight < 340);
+  if (canPlayFilm) {
     document.documentElement.classList.add('js');
-    setTimeout(function () { if (!window.__story) document.documentElement.classList.remove('js'); }, 3000);
+    setTimeout(function () { if (!window.__story) document.documentElement.classList.remove('js'); }, 8000);
   }
 </script>
 </head>
 <body>
 <a class="skip" href="#resume" data-open-resume>Skip to full résumé</a>
 
-<!-- Opening card, like the first seconds of a film -->
-<div class="opening" aria-hidden="true">
-  <div class="opening-mark">hb<span>✳</span></div>
-  <p class="opening-line">Based on a true story.</p>
-</div>
-
-<!-- Cinematic letterbox, opens as the story begins -->
-<div class="bars" aria-hidden="true"><i></i><i></i></div>
-<div class="glow" aria-hidden="true"><i></i><i></i></div>
-<div class="floor" aria-hidden="true"><div class="floor-plane"></div></div>
+<div id="film" aria-hidden="true"><div class="haze"></div></div>
+<div class="radar" aria-hidden="true"><canvas></canvas><p></p></div>
+<p class="loader" role="status"><span>Loading the film</span></p>
 
 <header class="hud">
-  <a class="wordmark" href="#top" data-chapter-jump="0" aria-label="Back to the start">hb<span>✳</span></a>
-  <p class="hud-chapter" aria-live="polite"><span class="hud-num">Prologue</span><span class="hud-name"></span></p>
+  <a class="wordmark" href="#top" data-chapter-jump="0">Himayat Bhat</a>
+  <p class="hud-chapter"><span class="hud-num"></span></p>
   <div class="hud-actions">
-    <button class="hud-btn" type="button" data-open-resume>Résumé</button>
-    <button class="hud-btn ghost" type="button" data-skip>Skip story <span aria-hidden="true">↓</span></button>
+    <button class="hud-link sound" type="button" data-sound aria-pressed="false"><i aria-hidden="true"></i><span>Sound</span></button>
+    <button class="hud-link" type="button" data-skip>Skip to contact</button>
+    <a class="hud-btn" href="#resume" data-open-resume>Résumé</a>
   </div>
 </header>
 
 <nav class="timeline" aria-label="Chapters"><div class="timeline-fill"></div><ol></ol></nav>
-<p class="cue" aria-hidden="true"><span>Scroll to begin</span><i></i></p>
+<p class="cue" aria-hidden="true">Scroll to walk</p>
 
+<!--
+  Each section is one caption of the film. data-len is its share of the scroll; together they add up to 100.
+  The lists are built into the scenery (world.js). They stay here for screen readers and for the page without the film.
+-->
 <main id="top" class="story">
   <div class="stage">
 
-    <!-- PROLOGUE -->
-    <section class="scene s-prologue" data-chapter="Prologue" data-title="" data-len="1.5" data-tone="lime">
-      <div class="center narrow">
-        <p class="kicker" data-in="0">A story in ten chapters</p>
-        <p class="scrub display" data-from=".08" data-to=".62">Every piece of software begins as a problem someone lives with <em>every single day.</em></p>
-        <p class="sub" data-in=".66">This is the story of someone who builds the fix.</p>
+    <section class="scene s-intro" data-title="Start" data-len="7">
+      <h1 class="title">I’m Himayat Bhat. I build the software behind safety work at NAFFCO in Dubai.</h1>
+      <p class="body">The walk there starts in Srinagar.</p>
+      <button class="listen" type="button" data-sound><i aria-hidden="true"></i><span>Walk with sound</span></button>
+    </section>
+
+    <section class="scene s-kashmir" data-title="Srinagar" data-len="8">
+      <h2 class="place">Srinagar <span lang="ur" dir="rtl">سری نگر</span></h2>
+      <p class="body">I studied Management at the Central University of Kashmir and finished in 2022. It taught me how organisations run, and that the workflow is usually harder than the idea.</p>
+    </section>
+
+    <section class="scene s-first" data-title="Logic Hub" data-len="7">
+      <h2 class="title">My first production systems took bookings</h2>
+      <p class="body">I joined Logic Hub Software Solutions in April 2024 and built a tour and travel platform and an online services platform, using ASP.NET Core, Angular, MySQL and PostgreSQL.</p>
+      <ol class="painted"><li>Discover</li><li>Schedule</li><li>Pay</li><li>Confirm</li><li>Fulfil</li></ol>
+    </section>
+
+    <section class="scene s-flight" data-title="Flight" data-len="10">
+      <div class="leg one"><h2 class="title">From Srinagar to Dubai</h2></div>
+      <div class="leg two">
+        <h2 class="place">Dubai <span lang="ar" dir="rtl">دبي</span></h2>
+        <p class="body">In September 2025 I joined NAFFCO FZCO as a Software Developer. It is a fire and life-safety company of more than 20,000 people.</p>
       </div>
     </section>
 
-    <!-- I -->
-    <section class="scene s-origin" data-chapter="Chapter I" data-title="The beginning" data-len="1.7" data-tone="lime">
-      <div class="split">
-        <div>
-          <p class="kicker" data-in="0">Chapter I · Srinagar, Kashmir</p>
-          <h2 class="title" data-in=".06">It didn’t start<br>with <em>code.</em></h2>
-        </div>
-        <div class="stack-text">
-          <p class="scrub lead" data-from=".2" data-to=".5">A degree in Management from the Central University of Kashmir, 2022.</p>
-          <p class="scrub lead" data-from=".5" data-to=".8">Learning how organisations run made one thing clear: the hardest part is rarely the idea. It’s the <em>workflow</em> behind it.</p>
-        </div>
-      </div>
-      <div class="year" data-in=".1" aria-hidden="true">2022</div>
+    <section class="scene s-incident" data-title="Incidents" data-len="11">
+      <h2 class="title">Every incident report needs an owner at each step</h2>
+      <p class="body">In eConnect HSE, observations and incidents move from first report to closure with signatures, attachments, escalation and PDF reports. The incident module went live in July 2026.</p>
+      <ol class="painted">
+        <li>Raise and report: Safety Officer</li><li>Verify the observation: Line Manager</li>
+        <li>Take corrective action: Responsible Person</li><li>Review and approve: Line Manager, Manager, then HOD</li>
+      </ol>
     </section>
 
-    <!-- II -->
-    <section class="scene s-first" data-chapter="Chapter II" data-title="First builds" data-len="2" data-tone="blue">
-      <div class="center">
-        <p class="kicker" data-in="0">Chapter II · Logic Hub Software Solutions · Apr 2024</p>
-        <h2 class="title" data-in=".05">The first <em>real</em> systems.</h2>
-        <ol class="flow" data-fill=".22,.7">
-          <li data-in=".24"><span>01</span>Discover</li>
-          <li data-in=".33"><span>02</span>Schedule</li>
-          <li data-in=".42"><span>03</span>Pay</li>
-          <li data-in=".51"><span>04</span>Confirm</li>
-          <li data-in=".60"><span>05</span>Fulfil</li>
-        </ol>
-        <p class="sub wide" data-in=".72">Tour &amp; Travel and Online Services booking platforms, built from requirements to complete flows. Layered ASP.NET Core services, responsive Angular, MySQL and PostgreSQL.</p>
-      </div>
+    <section class="scene s-many" data-title="eConnect" data-len="9">
+      <h2 class="title">Then the work spread across eConnect</h2>
+      <p class="body">Engineering requests, deliveries with <span class="keep">e-signatures</span>, live fire-alarm data, and one notification service for all of it.</p>
+      <ul class="painted">
+        <li>Incidents (HSE)</li><li>Observations (HSE)</li><li>ESL and DCD requests (Engineering)</li><li>Shop drawings (Engineering)</li>
+        <li>Item delivery (ERP, e-signatures)</li><li>Notifications (Firebase, deep links)</li><li>Fire-alarm monitoring (SignalR, IoT)</li><li>HR self-service (People)</li><li>Chemical logs (Safety)</li>
+      </ul>
     </section>
 
-    <!-- III -->
-    <section class="scene s-dubai" data-chapter="Chapter III" data-title="A bigger stage" data-len="1.7" data-tone="amber">
-      <div class="ghost-num" data-fill="0,1" aria-hidden="true">20K+</div>
-      <div class="center">
-        <p class="kicker" data-in="0">Chapter III · September 2025</p>
-        <div class="turn" data-fill="0,1"><h2 class="mega" data-in=".08"><em>Dubai.</em></h2></div>
-        <p class="lead center-text" data-in=".32">Software Developer at <strong>NAFFCO FZCO</strong>, a fire and life-safety company of 20,000+ people.</p>
-        <p class="sub center-text" data-in=".55">At this scale, a lost form isn’t paperwork. It’s a risk.</p>
-      </div>
+    <section class="scene s-numbers" data-title="Numbers" data-len="8">
+      <h2 class="title">88+ production APIs in my first eleven months</h2>
+      <ul class="painted"><li>8+ business modules</li><li>About 350 ms to create an incident with 4 to 7 files</li><li>1+ year at NAFFCO, 2+ years in production</li></ul>
     </section>
 
-    <!-- IV -->
-    <section class="scene s-incident" data-chapter="Chapter IV" data-title="The incident" data-len="2.6" data-tone="amber">
-      <div class="split top">
-        <div>
-          <p class="kicker" data-in="0">Chapter IV · eConnect HSE</p>
-          <h2 class="title" data-in=".04">When something goes wrong on site, <em>someone has to own it.</em></h2>
-          <p class="sub" data-in=".14">Observations and incidents, carried from the first report to final closure, with signatures, attachments, escalation and PDF reports.</p>
-          <p class="live" data-in=".84"><i></i>Incident module live since July 2026</p>
-        </div>
-        <ol class="workflow" data-fill=".2,.78">
-          <li data-in=".22"><span class="wf-n">01</span><div><strong>Raise &amp; report</strong><small>Safety Officer</small></div><em>Capture</em></li>
-          <li data-in=".36"><span class="wf-n">02</span><div><strong>Verify the observation</strong><small>Line Manager</small></div></li>
-          <li data-in=".50"><span class="wf-n">03</span><div><strong>Take corrective action</strong><small>Responsible Person</small></div></li>
-          <li data-in=".64"><span class="wf-n">04</span><div><strong>Review &amp; approve</strong><small>Line Manager → Manager → HOD</small></div><em>Close</em></li>
-        </ol>
-      </div>
+    <section class="scene s-docs" data-title="Rebuild" data-len="8">
+      <h2 class="title">Now I’m rebuilding the HSE system</h2>
+      <p class="body">The new version has a scalable low-level design, and I fix the flaws of the current one module by module. I write the design and use cases first, then the code from controller to repository.</p>
+      <ul class="painted"><li>Low-level design: modules, data model, roles, approval rules</li><li>Incident use cases: several victims and witnesses per report, each with their own attachments</li><li>Near-miss spec: routing by location, roles, ownership</li></ul>
     </section>
 
-    <!-- V -->
-    <section class="scene s-many" data-chapter="Chapter V" data-title="One becomes many" data-len="2" data-tone="lime">
-      <div class="center">
-        <p class="kicker" data-in="0">Chapter V · NAFFCO eConnect</p>
-        <h2 class="title" data-in=".04">One system <em>became many.</em></h2>
-        <div class="city"><ul class="modules" data-fill=".08,.8">
-          <li data-in=".16"><b>Incidents</b><small>HSE</small></li>
-          <li data-in=".21"><b>Observations</b><small>HSE</small></li>
-          <li data-in=".26"><b>ESL &amp; DCD requests</b><small>Engineering</small></li>
-          <li data-in=".31"><b>Shop drawings</b><small>Engineering</small></li>
-          <li data-in=".36"><b>Item delivery</b><small>ERP · e-signatures</small></li>
-          <li data-in=".41"><b>Notifications</b><small>Firebase · deep links</small></li>
-          <li data-in=".46"><b>Fire-alarm monitoring</b><small>SignalR · IoT</small></li>
-          <li data-in=".51"><b>HR self-service</b><small>People</small></li>
-          <li data-in=".56"><b>Chemical logs</b><small>Safety</small></li>
-        </ul></div>
-        <p class="sub center-text" data-in=".7">Requests with a clear next step. Deliveries with proof. Alarms that become decisions.</p>
-      </div>
+    <section class="scene s-near" data-title="Near misses" data-len="8">
+      <h2 class="title">Near misses will be reported too</h2>
+      <p class="body">I’m designing this module now. A report goes to the Assistant Manager for that location’s category, and a Safety Officer is assigned to follow it up.</p>
+      <ol class="painted"><li>Any eConnect user or HSE Safety Officer reports it</li><li>The Assistant Manager for the location’s category receives it</li><li>A Safety Officer is assigned to follow it up</li></ol>
     </section>
 
-    <!-- VI -->
-    <section class="scene s-numbers" data-chapter="Chapter VI" data-title="By the numbers" data-len="1.8" data-tone="lime">
-      <div class="center">
-        <p class="kicker" data-in="0">Chapter VI · One year in</p>
-        <div class="turn" data-fill="0,1"><p class="big"><span class="count" data-count="88" data-from=".06" data-to=".46">88</span><sup>+</sup></p></div>
-        <p class="lead center-text" data-in=".2">production APIs in my first eleven months. <em>And counting.</em></p>
-        <dl class="stats">
-          <div data-in=".5"><dt><span class="count" data-count="8" data-from=".5" data-to=".66">8</span>+</dt><dd>business modules</dd></div>
-          <div data-in=".58"><dt>~<span class="count" data-count="350" data-from=".58" data-to=".74">350</span><small>ms</small></dt><dd>incident creation with 4–7 files</dd></div>
-          <div data-in=".66"><dt><span class="count" data-count="1" data-from=".66" data-to=".8">1</span>+</dt><dd>year at NAFFCO, 2+ in production</dd></div>
-        </dl>
-      </div>
+    <section class="scene s-layers" data-title="Stack" data-len="10">
+      <h2 class="title">What I work with</h2>
+      <p class="body">Stored procedures, execution plans, indexing and server-side pagination keep the screens fast as the data grows.</p>
+      <dl class="painted strata">
+        <div><dt>Interface</dt><dd>Angular, TypeScript, RxJS, PrimeNG, AG Grid</dd></div>
+        <div><dt>Services</dt><dd>C#, ASP.NET Core, EF Core, Dapper, SignalR, JWT</dd></div>
+        <div><dt>Data</dt><dd>SQL Server, T-SQL, TVPs, MySQL, PostgreSQL</dd></div>
+        <div><dt>Learning now</dt><dd>AWS, GitHub Actions, CodePipeline</dd></div>
+      </dl>
     </section>
 
-
-    <!-- VII — present day: documentation-first re-architecture -->
-    <section class="scene s-docs" data-chapter="Chapter VII" data-title="Rebuilding it right" data-len="2.3" data-tone="blue">
-      <div class="split">
-        <div>
-          <p class="kicker" data-in="0">Chapter VII · Now · 2026</p>
-          <h2 class="title" data-in=".04">Not a migration. <em>A redesign.</em></h2>
-          <p class="sub" data-in=".16">I’m rebuilding the HSE system on a new, scalable low-level design, fixing its flaws module by module instead of carrying them across.</p>
-          <p class="sub" data-in=".62">Every module starts as a document. The design and its cases come first, then the code, from controller to repository.</p>
-        </div>
-        <div class="docs" data-fill=".2,.85">
-          <article class="page" style="--k:0" data-in=".22">
-            <header><span>HSE · LLD</span><span>v2</span></header>
-            <h3>Low-level design</h3>
-            <p>Modules · data model · roles · approval rules</p>
-            <i class="lines"></i>
-          </article>
-          <article class="page" style="--k:1" data-in=".34">
-            <header><span>Incident · Use cases</span><span>v2</span></header>
-            <h3>Multiple victims &amp; witnesses</h3>
-            <p>Each person on a report carries their own attachments.</p>
-            <i class="lines"></i>
-          </article>
-          <article class="page" style="--k:2" data-in=".46">
-            <header><span>Near-miss · Spec</span><span>new</span></header>
-            <h3>Routing &amp; roles</h3>
-            <p>Reporter → Assistant Manager → Safety Officer</p>
-            <i class="lines"></i>
-          </article>
-        </div>
-      </div>
+    <section class="scene s-name" data-title="Himayat" data-len="6">
+      <h2 class="place name">Mohammad Himayat Ullah Bhat</h2>
+      <p class="body">Full Stack .NET Developer, Dubai</p>
     </section>
 
-    <!-- VIII — near miss -->
-    <section class="scene s-near" data-chapter="Chapter VIII" data-title="Near miss" data-len="2.3" data-tone="amber">
-      <div class="center">
-        <p class="kicker" data-in="0">Chapter VIII · Near-miss reporting</p>
-        <h2 class="title" data-in=".04">The best incident is <em>the one that never happens.</em></h2>
-        <div class="route" data-fill=".22,.78">
-          <div class="route-track" aria-hidden="true"><i class="route-dot"></i></div>
-          <div class="node" style="--r:1" data-in=".22"><span>01 · Anyone</span><b>Reports what almost happened</b><small>Any eConnect user, or an HSE Safety Officer</small></div>
-          <div class="node" style="--r:0" data-in=".42"><span>02 · Routed</span><b>Assistant Manager</b><small>Matched to the location’s category</small></div>
-          <div class="node" style="--r:-1" data-in=".62"><span>03 · Owned</span><b>Safety Officer assigned</b><small>Follows it up before it becomes an incident</small></div>
-        </div>
-        <p class="live amber" data-in=".8"><i></i>Now designing · part of the HSE rebuild</p>
-      </div>
-    </section>
-
-    <!-- IX -->
-    <section class="scene s-layers" data-chapter="Chapter IX" data-title="Under the surface" data-len="2" data-tone="blue">
-      <div class="split">
-        <div>
-          <p class="kicker" data-in="0">Chapter IX · The full stack</p>
-          <h2 class="title" data-in=".04">From the button you click <em>to the query underneath it.</em></h2>
-          <p class="sub" data-in=".7">Stored procedures, execution plans, indexing and server-side pagination, so the screen stays fast when the data doesn’t stay small.</p>
-        </div>
-        <div class="layers" data-fill=".1,.75"><div class="layers-inner">
-          <div style="--i:3" class="layer" data-in=".18"><span>Interface</span><b>Angular · TypeScript · RxJS · PrimeNG · AG Grid</b></div>
-          <div style="--i:2" class="layer" data-in=".32"><span>Services</span><b>C# · ASP.NET Core · EF Core · Dapper · SignalR · JWT</b></div>
-          <div style="--i:1" class="layer" data-in=".46"><span>Data</span><b>SQL Server · T-SQL · TVPs · MySQL · PostgreSQL</b></div>
-          <div style="--i:0" class="layer next" data-in=".6"><span>Next</span><b>AWS · CI/CD · Kafka · RAG</b></div>
-        </div></div>
-      </div>
-    </section>
-
-    <!-- X -->
-    <section class="scene s-reveal" data-chapter="Chapter X" data-title="The developer" data-len="1.7" data-tone="lime">
-      <div class="center">
-        <p class="kicker" data-in="0">Chapter X · That’s the story so far</p>
-        <h2 class="name"><span data-in=".1">Mohammad</span> <span data-in=".17">Himayat</span> <span data-in=".24">Ullah</span> <span class="hl" data-in=".31">Bhat.</span></h2>
-        <p class="lead center-text" data-in=".48">Full Stack Developer in Dubai.<br><em>Complex workflows. Considered engineering.</em></p>
-      </div>
-    </section>
-
-    <!-- EPILOGUE -->
-    <section class="scene s-end" id="contact" data-chapter="Epilogue" data-title="What’s next" data-len="1.3" data-tone="lime">
-      <div class="center">
-        <p class="kicker" data-in="0">Open to Full Stack · .NET · Angular roles</p>
-        <h2 class="title big-title" data-in=".05">The next chapter starts with <a href="mailto:himayatb3@gmail.com"><em>a conversation.</em><span aria-hidden="true">↗</span></a></h2>
-        <ul class="contact" data-in=".2">
-          <li><a href="mailto:himayatb3@gmail.com">himayatb3@gmail.com</a></li>
-          <li><a href="tel:+971561452089">+971 56 145 2089</a></li>
-          <li><a href="https://ae.linkedin.com/in/mohammad-himayat-ullah-bhat-910b18229" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a></li>
-        </ul>
-        <div class="end-actions" data-in=".28">
-          <button class="btn" type="button" data-open-resume>Read the full résumé</button>
-          <button class="btn ghost" type="button" data-chapter-jump="0">Replay the story ↺</button>
-        </div>
-        <p class="credits" data-in=".35">© 2026 Mohammad Himayat Ullah Bhat</p>
+    <section class="scene s-end" id="contact" data-title="Contact" data-len="8">
+      <h2 class="title">I’m open to Full Stack, .NET and Angular roles</h2>
+      <ul class="contact">
+        <li><a href="mailto:himayatb3@gmail.com">himayatb3@gmail.com</a></li>
+        <li><a href="tel:+971561452089">+971 56 145 2089</a></li>
+        <li><a href="https://ae.linkedin.com/in/mohammad-himayat-ullah-bhat-910b18229" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+      </ul>
+      <div class="end-actions">
+        <a class="btn" href="#resume" data-open-resume>Read my résumé</a>
+        <button class="hud-link replay" type="button" data-chapter-jump="0">Walk it again</button>
       </div>
     </section>
 
   </div>
 </main>
 
-<!-- Full résumé: always one click away, also the reading path for screen readers -->
+<!-- Full résumé: always one click away, also the reading path for screen readers. resume.pdf holds the same text. -->
 <dialog class="resume" id="resume" aria-labelledby="resume-title">
   <div class="resume-inner">
     <div class="resume-head">
       <div>
-        <p class="kicker">Résumé</p>
         <h2 id="resume-title">Mohammad Himayat Ullah Bhat</h2>
-        <p>Full Stack Developer · Dubai, UAE · <a href="mailto:himayatb3@gmail.com">himayatb3@gmail.com</a> · <a href="tel:+971561452089">+971 56 145 2089</a> · <a href="https://ae.linkedin.com/in/mohammad-himayat-ullah-bhat-910b18229" target="_blank" rel="noopener noreferrer">LinkedIn</a></p>
+        <p class="role">Full Stack .NET Developer. ASP.NET Core, Angular, SQL Server.</p>
+        <ul class="links">
+          <li>Dubai, UAE</li>
+          <li><a href="mailto:himayatb3@gmail.com">himayatb3@gmail.com</a></li>
+          <li><a href="tel:+971561452089">+971 56 145 2089</a></li>
+          <li><a href="https://ae.linkedin.com/in/mohammad-himayat-ullah-bhat-910b18229" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+          <li><a href="https://github.com/himayatb3" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        </ul>
+        <a class="btn pdf" href="Himayat-Bhat-Resume.pdf" download>Download as PDF</a>
       </div>
       <button class="close" type="button" data-close-resume aria-label="Close résumé">✕</button>
     </div>
 
     <section>
+      <h3>Summary</h3>
+      <p>Full Stack Developer with 2+ years of production experience building internal enterprise systems and complex workflows, with a background in management that informs how workflows are approached. Works at NAFFCO FZCO, a fire and life-safety company with 20,000+ employees, on the NAFFCO eConnect platform: eConnect API (ASP.NET Core) and eConnect UI (Angular). Recent work centres on safety-critical HSE workflows.</p>
+    </section>
+
+    <section>
+      <h3>Impact at a glance</h3>
+      <ul>
+        <li>88+ production APIs in first 11 months</li>
+        <li>8+ business modules</li>
+        <li>Incident module live since July 2026</li>
+        <li>~350 ms incident creation with 4 to 7 files</li>
+      </ul>
+    </section>
+
+    <section>
       <h3>Experience</h3>
       <article>
-        <header><h4>NAFFCO FZCO · Software Developer</h4><span>Sep 2025 — Present · Dubai, UAE</span></header>
+        <header><h4>Software Developer, NAFFCO FZCO</h4><span>Sep 2025 – Present, Dubai, UAE</span></header>
         <ul>
-          <li>Delivered 88+ APIs and enterprise workflows spanning HSE, EMS, HR self-service, notifications, and delivery.</li>
-          <li>Owned Incident and Observation Management through multi-level approvals, corrective actions, escalation, signatures, and reporting. The Incident module went live in July 2026.</li>
+          <li>Developing the NAFFCO eConnect platform across eConnect API and eConnect UI; delivered 88+ APIs and enterprise workflows across HSE, EMS, HR self-service, notifications, and delivery.</li>
+          <li>Owned Incident and Observation Management: multi-level approvals, corrective actions, escalation, e-signatures, and reporting. The Incident module went live in July 2026.</li>
           <li>Built ESL, DCD, Shop Drawing Requests, Shop Drawing Attendance, Chemical Logs, and Item Delivery workflows.</li>
-          <li>Designed and tuned SQL Server data access and supported production issues across backend and frontend layers.</li>
-          <li>Now reworking the HSE system onto a new, scalable low-level design, module by module, writing the design documentation and use cases before implementation.</li>
-          <li>Reworking the Incident module to support multiple victims and witnesses per report, each with their own attachments.</li>
-          <li>Designing the Near-Miss reporting module: open reporting for any eConnect user or HSE Safety Officer, routing to the Assistant Manager for the location’s category, and Safety Officer assignment.</li>
+          <li>Integrated ERP delivery-note lookup with driver assignment, status tracking, e-signatures, and enforced proof-of-delivery attachments.</li>
+          <li>Built a central notification service with user targeting, Firebase push, per-application unread counts, and mobile and web deep links.</li>
+          <li>Designed and tuned SQL Server data access (stored procedures, indexing, execution plans, server-side pagination) and supported production issues across backend and frontend.</li>
+          <li>Currently rebuilding the HSE system on a new low-level design, module by module, with design documents and use cases written before code: reworking Incident to support multiple victims and witnesses per report, each with their own attachments, and designing the Near-Miss module (open reporting, routing to an Assistant Manager by location category, Safety Officer assignment).</li>
         </ul>
       </article>
       <article>
-        <header><h4>Logic Hub Software Solutions · Software Developer</h4><span>Apr 2024 — Jun 2025 · Srinagar, India</span></header>
+        <header><h4>Software Developer, Logic Hub Software Solutions</h4><span>Apr 2024 – Jun 2025, Srinagar, India</span></header>
         <ul>
-          <li>Built Tour &amp; Travel and Online Services booking systems from initial requirements to complete application flows.</li>
-          <li>Implemented Controller–Service–Repository backends with ASP.NET Core and EF Core.</li>
+          <li>Built Tour &amp; Travel and Online Services booking systems from requirements through to complete application flows.</li>
+          <li>Implemented Controller-Service-Repository backends with ASP.NET Core and EF Core.</li>
           <li>Created responsive Angular interfaces, route guards, lazy loading, database schemas, and authentication flows.</li>
         </ul>
       </article>
     </section>
 
     <section>
-      <h3>Selected work</h3>
+      <h3>Technical skills</h3>
       <dl class="work">
-        <div><dt>eConnect HSE</dt><dd>Observations and incidents in structured workflows: staged verification and approvals, role-based visibility, rejection paths, escalation, signatures, attachments, QuestPDF reports, investigation, witness and injured-person records, corrective actions.</dd></div>
-        <div><dt>HSE re-architecture</dt><dd>In progress: a documentation-first rebuild on a new low-level design. Incident v2 (multiple victims and witnesses with attachments) first, with Near-Miss reporting designed alongside.</dd></div>
-        <div><dt>Engineering requests</dt><dd>ESL, DCD, Shop Drawing Requests and attendance: reference-number generation, transactional writes with TVPs, engineer assignment, document handling, permission-aware lists.</dd></div>
-        <div><dt>Delivery operations</dt><dd>ERP-linked delivery-note lookup, driver assignment, status, e-signatures and enforced proof-of-delivery attachments, with status, driver and date filters.</dd></div>
-        <div><dt>Notification service</dt><dd>Central service with user targeting, Firebase push, per-application unread counts, read state, pagination and mobile/web deep links.</dd></div>
-        <div><dt>AIGorizm monitoring</dt><dd>Real-time fire-alarm and sensor-data ingestion, alarm classification and SignalR updates.</dd></div>
-        <div><dt>Booking platforms</dt><dd>Tour &amp; Travel and Online Services: discovery, scheduling, payment, confirmation and fulfilment with ASP.NET Core, Angular, MySQL and PostgreSQL.</dd></div>
-      </dl>
-    </section>
-
-    <section>
-      <h3>Skills</h3>
-      <dl class="work">
-        <div><dt>Backend &amp; APIs</dt><dd>C# · ASP.NET Core 8/9 · REST · EF Core · Dapper · ADO.NET · LINQ · Mapster · JWT · role-based access · Serilog · IMemoryCache · QuestPDF</dd></div>
-        <div><dt>Frontend</dt><dd>Angular · TypeScript · RxJS · HTML &amp; CSS · PrimeNG · AG Grid · ECharts · Leaflet · Bootstrap</dd></div>
-        <div><dt>Data &amp; performance</dt><dd>SQL Server · T-SQL · MySQL · PostgreSQL · stored procedures · transactions · CTEs · TVPs · indexing · execution plans · server-side pagination</dd></div>
-        <div><dt>Design &amp; documentation</dt><dd>Low-level design documents · use cases and edge cases · role and approval rules written before code</dd></div>
-        <div><dt>Integration &amp; delivery</dt><dd>SignalR · Firebase Cloud Messaging · Git · IIS · Postman · Swagger · ERP integration · Windows/Linux deployment</dd></div>
-        <div><dt>Growing</dt><dd>AWS (EC2, S3, Lambda) · GitHub Actions · CodePipeline · Kafka · RAG/Ollama · domain-driven design</dd></div>
+        <div><dt>Backend and APIs</dt><dd>C#, ASP.NET Core 8/9, REST, EF Core, Dapper, ADO.NET, LINQ, Mapster, JWT, role-based access, Serilog, IMemoryCache, QuestPDF</dd></div>
+        <div><dt>Frontend</dt><dd>Angular, TypeScript, RxJS, HTML/CSS, PrimeNG, AG Grid, ECharts, Leaflet, Bootstrap</dd></div>
+        <div><dt>Data and performance</dt><dd>SQL Server, T-SQL, MySQL, PostgreSQL, stored procedures, transactions, CTEs, TVPs, indexing, execution plans, server-side pagination</dd></div>
+        <div><dt>Design and documentation</dt><dd>Low-level design, use cases and edge cases, role and approval rules written before coding</dd></div>
+        <div><dt>Integration and delivery</dt><dd>SignalR, Firebase Cloud Messaging, Git, IIS, Postman, Swagger, ERP integration, Windows and Linux deployment</dd></div>
+        <div><dt>Learning</dt><dd>AWS (EC2, S3, Lambda), GitHub Actions, CodePipeline</dd></div>
       </dl>
     </section>
 
     <section class="two">
-      <div><h3>Education</h3><p>B.Voc — Management<br>Central University of Kashmir · 2022</p></div>
-      <div><h3>Languages</h3><p>English · Hindi · Urdu</p></div>
+      <div><h3>Education</h3><p>B.Voc in Management<br>Central University of Kashmir, 2022</p></div>
+      <div><h3>Languages</h3><p>English, Hindi, Urdu</p></div>
     </section>
   </div>
 </dialog>
 
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="film-map.js"></script>
+<script src="man.js"></script>
+<script src="kit.js"></script>
+<script src="world.js"></script>
+<script src="finale.js"></script>
+<script src="radar.js"></script>
+<script src="sound.js"></script>
+<script src="film.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

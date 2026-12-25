@@ -1,41 +1,46 @@
-# Himayat Portfolio
+# Himayat Bhat's portfolio
 
-A portfolio told as a story. The page stays fixed like the opening of a film or game, and scrolling plays it forward: a short "based on a true story" opening, then ten chapters from Kashmir to Dubai and the HSE rebuild happening now, ending with contact details.
+A film that the scroll plays, drawn live in 3D. A man in a hoodie and half-face mask walks along a lake shore in Srinagar at dawn, boards an aircraft, lands in Dubai at night and walks past the work at NAFFCO until he sits down by the creek. A chinar leaf travels with him, and at the end drones draw it over the creek, then the aircraft, the API count and his name. Scrolling back rewinds it. Sound is off until the visitor turns it on.
 
 ## Run
-Open `index.html` in a browser. No install or build step. VS Code Live Server works too.
+The film loads its models and pictures over HTTP, so it needs a local server:
+```
+npx serve
+```
+Opened straight from disk, `index.html` shows the plain page instead.
 
 ## Files
-- `index.html` — every chapter and the full résumé.
-- `style.css` — colours (in `:root`), typography, scenes and the résumé sheet.
-- `script.js` — the story engine.
+- `index.html`: the captions and the full résumé.
+- `style.css`: colours (in `:root`), type, captions, résumé sheet.
+- `film-map.js`: where he, the aircraft and the camera are at each point of the scroll. **Camera moves are the `SHOTS` table.**
+- `film.js`: loading, light (the `MOODS` table), captions timeline, camera, depth of field, bloom and colour.
+- `man.js`: how he moves. The walk is motion capture with planted feet; the cloth shapes were simulated beforehand. The name on his back is drawn here.
+- `world.js`: Srinagar, the aircraft and Dubai, including every sign.
+- `kit.js`: surfaces, wet ground, water, fog, trees, lettering, lit rooms.
+- `finale.js`: the leaf, the drones and the rain. **What the drones draw, and when, is `put(...)` and `STAGES`.**
+- `radar.js`: the small map.
+- `sound.js`: the soundtrack, and which layer plays where (`levels`).
+- `script.js`: résumé button, chapter marks, skip, keyboard.
+- `assets/`: his model, the car, textures, and the far views (`srinagar`, `clouds`, `dubai`), which were rendered beforehand. About 5 MB, plus 2.5 MB of sound that loads only when it is turned on. **Keep `assets/CREDITS.md`: some licences ask for it.**
+- `Himayat-Bhat-Resume.pdf`: the résumé people download. It has the same text as the résumé in `index.html`, so change both.
+- `vendor/`: GSAP 3.15.1 with ScrollTrigger, and Three.js r187 with postprocessing and N8AO, packed by `vendor/build.mjs`. `fonts/`: Barlow and Barlow Condensed, with one word each from Noto Nastaliq Urdu (سری نگر) and Reem Kufi (دبي). Changing either word needs a new font file.
 
-## How the story works
-Each chapter is a `<section class="scene">`:
-- `data-chapter` / `data-title` — label shown at the top and on the timeline.
-- `data-len` — how much scrolling the chapter takes, in screen heights.
-- `data-tone` — background glow colour: `lime`, `blue` or `amber`.
+## Changing things
+- **Caption text:** edit the `<section class="scene">` blocks in `index.html`. `data-len` is a chapter's share of the scroll. They must add up to 100, and moving a chapter boundary also means moving its signs in `world.js`.
+- **Text on signs:** search for it in `world.js`. The same lists sit in `index.html` as `class="painted"` for screen readers, so change both.
+- **Where he slows down and what he looks at:** `PAUSES` and `WORK` in `film-map.js`.
+- **The page on his laptop:** `assets/page.webp`, a capture of the résumé section. Replace it when the résumé changes.
+- **Length of the film:** `SCREENS` in `script.js`.
+- **Hoodie, trousers, mask and boot colours:** `mats` in `man.js`.
 
-Inside a chapter, elements react to how far through it the reader is (0 to 1):
-- `data-in=".3"` — appears at 30% and hides again when scrolling back.
-- `class="scrub" data-from=".1" data-to=".6"` — words light up one by one.
-- `data-count="88" data-from=".05" data-to=".45"` — the number counts up.
-- `data-fill=".2,.7"` — sets the CSS variable `--f` from 0 to 1, used for drawn lines.
+## When the film can't play
+With "reduce motion" on, without JavaScript, without WebGL, or if a file is missing, the same captions show as a normal page with the résumé below. Phones get a lighter version. On any device that can't keep up, the film gives up sharpness first, then depth of field, soft shading, reflections and shadows.
 
-## 3D
-- Chapters travel through depth: each new one rises out of the distance and the old one flies past the camera.
-- A grid floor moves toward you as you scroll; on a mouse, the whole stage leans toward the pointer.
-- Per chapter: extruded type that turns with the scroll (Dubai, 88+), workflow cards that swing in, modules that rise off a tilted map, fanned design documents, a curved near-miss route, an exploded isometric stack, and a name that flips up word by word.
-- All of it lives in the "3D LAYER" section at the bottom of style.css.
-
-To add a chapter, copy a `<section class="scene">` block and change the text and numbers. The timeline dots are built automatically.
-
-## Always reachable
-- **Résumé** (top right) opens the full résumé at any point in the story.
-- **Skip story** jumps to the contact chapter; the timeline dots jump to any chapter. Page Up / Page Down move one chapter.
-- With "reduce motion" switched on, or without JavaScript, the chapters show as a normal scrolling page with the résumé at the end.
-
-Google Fonts (DM Sans, DM Serif Display) need an internet connection; system fonts are the fallback.
+## Tests
+```
+npm i --no-save playwright && npx playwright install chromium
+node --test tests/film-map.test.js tests/browser.test.mjs
+```
 
 ## Host
-Upload `index.html`, `style.css` and `script.js` to any static host (GitHub Pages works).
+Upload everything except `docs/` and `tests/` to any static host.
