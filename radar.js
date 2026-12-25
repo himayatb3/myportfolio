@@ -10,7 +10,7 @@
     function draw(p, s, P, heading, t) {
       if (t - last < .07 && t >= last && Math.abs(p - lastP) < .004) return; last = t; lastP = p;
       const r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); if (!r.width) return; if (cv.width !== Math.round(r.width * d)) { cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); } W = r.width; H = r.height; g.setTransform(d, 0, 0, d, 0, 0);
-      const fly = P.air > .5, dubai = p >= .29, where = fly ? 'Srinagar to Dubai' : dubai ? 'Dubai Creek' : 'Dal Lake, Srinagar'; if (where !== said) { said = where; name.textContent = where; }
+      const fly = P.air > .5 || s.pose === 'fly', dubai = p >= .29, where = fly ? 'Srinagar to Dubai' : dubai ? 'Dubai Creek' : 'Dal Lake, Srinagar'; if (where !== said) { said = where; name.textContent = where; }
       g.fillStyle = '#10171e'; g.fillRect(0, 0, W, H);
       if (fly) {                                       // the crossing, as a line between two dots
         const y = H * .56, a = 20, b = W - 20, q = clamp((p - .2215) / (.317 - .2215), 0, 1), at = u => [lerp(a, b, u), y - Math.sin(Math.PI * u) * H * .28]; g.setLineDash([3, 5]); line('#7d8b97', 2, Array.from({ length: 30 }, (_, i) => at(i / 29))); g.setLineDash([]); line('#f0a75a', 2.5, Array.from({ length: 30 }, (_, i) => at(i / 29 * q)));

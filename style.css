@@ -34,7 +34,7 @@ ul,ol{padding:0;list-style:none}
 .place{font-family:var(--display);font-weight:600;font-size:clamp(68px,9.6vw,168px);line-height:.86;letter-spacing:-.02em;white-space:nowrap}
 .place span{letter-spacing:0;color:var(--chinar);margin-left:.18em;font-weight:400}
 .place [lang=ur]{font-family:Srinagar,serif;font-size:.42em;line-height:1.9}
-.place [lang=ar]{font-family:Dubai,sans-serif;font-size:.66em}
+.place [lang=ar]{font-family:Dubai,sans-serif;font-size:.58em;position:relative;top:-.2em}
 .name{font-size:clamp(50px,7vw,124px);line-height:.88;white-space:normal;text-wrap:balance}
 .body{margin-top:14px;max-width:32em;font-size:clamp(17px,1.5vw,25px);line-height:1.42}
 .contact{margin-top:22px;font-size:clamp(18px,1.6vw,23px);display:flex;flex-wrap:wrap;gap:6px 30px}
@@ -176,6 +176,7 @@ html:not(.js):has(.resume[open]){overflow:auto}
 html:not(.js) .resume-inner{max-width:900px;margin:auto;padding-top:80px;padding-bottom:80px}
 
 
+@media (min-width:1200px) and (min-height:521px){.js .title{max-width:10.2em}.js .s-end .title{max-width:9em}}
 @media (max-width:700px){
   .js .hud{grid-template-columns:1fr auto;padding-top:12px;padding-bottom:12px}
   .js .hud-chapter{display:none}
